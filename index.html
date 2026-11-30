@@ -1,0 +1,1549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>uBlower Sequencer</title>
+<meta name="description" content="Build your own uBlower run from drag-and-drop steps: detect liquid, vibrate, blow dry, wait.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3f5f9; --surface: #ffffff; --surface-2: #f2f5f9; --fg: #0f172a; --muted: #5d6879;
+    --faint: #8a94a5; --line: #e2e7ef; --grid: #edf0f5;
+    --accent: #2f6fe4; --accent-2: #5b8cf0; --accent-soft: rgba(47,111,228,.10); --on-accent: #fff;
+    --liquid: #0891b2; --liquid-soft: rgba(8,145,178,.12);
+    --vibe: #7c3aed; --vibe-soft: rgba(124,58,237,.12);
+    --dry: #c2690a; --dry-soft: rgba(217,119,6,.13);
+    --base: #64748b; --base-soft: rgba(100,116,139,.13);
+    --wait: #475569; --wait-soft: rgba(71,85,105,.10);
+    --ok: #15995a; --ok-soft: rgba(21,153,90,.12);
+    --danger: #d92d2d; --danger-soft: rgba(217,45,45,.10);
+    --shade-blow: rgba(47,111,228,.08); --shade-vibe: rgba(124,58,237,.11);
+    --shadow: 0 1px 2px rgba(15,23,42,.05), 0 6px 20px rgba(15,23,42,.06);
+    --shadow-lg: 0 1px 2px rgba(15,23,42,.05), 0 12px 36px rgba(30,52,110,.10);
+    --radius: 18px; --radius-sm: 12px;
+    --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b0f15; --surface: #131922; --surface-2: #1a212c; --fg: #e7ebf2; --muted: #9aa5b6;
+      --faint: #6f7a8c; --line: #252e3b; --grid: #1d2430;
+      --accent: #6d9bff; --accent-2: #8fb2ff; --accent-soft: rgba(109,155,255,.14); --on-accent: #0b1220;
+      --liquid: #2cc6e8; --liquid-soft: rgba(44,198,232,.14);
+      --vibe: #a98bff; --vibe-soft: rgba(169,139,255,.16);
+      --dry: #f5b13d; --dry-soft: rgba(245,177,61,.15);
+      --base: #94a3b8; --base-soft: rgba(148,163,184,.14);
+      --wait: #b4bfcf; --wait-soft: rgba(180,191,207,.12);
+      --ok: #3ddc97; --ok-soft: rgba(61,220,151,.14);
+      --danger: #ff7272; --danger-soft: rgba(255,114,114,.13);
+      --shade-blow: rgba(109,155,255,.10); --shade-vibe: rgba(169,139,255,.14);
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.25);
+      --shadow-lg: 0 1px 2px rgba(0,0,0,.4), 0 14px 40px rgba(0,0,0,.35);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0f15; --surface: #131922; --surface-2: #1a212c; --fg: #e7ebf2; --muted: #9aa5b6;
+    --faint: #6f7a8c; --line: #252e3b; --grid: #1d2430;
+    --accent: #6d9bff; --accent-2: #8fb2ff; --accent-soft: rgba(109,155,255,.14); --on-accent: #0b1220;
+    --liquid: #2cc6e8; --liquid-soft: rgba(44,198,232,.14);
+    --vibe: #a98bff; --vibe-soft: rgba(169,139,255,.16);
+    --dry: #f5b13d; --dry-soft: rgba(245,177,61,.15);
+    --base: #94a3b8; --base-soft: rgba(148,163,184,.14);
+    --wait: #b4bfcf; --wait-soft: rgba(180,191,207,.12);
+    --ok: #3ddc97; --ok-soft: rgba(61,220,151,.14);
+    --danger: #ff7272; --danger-soft: rgba(255,114,114,.13);
+    --shade-blow: rgba(109,155,255,.10); --shade-vibe: rgba(169,139,255,.14);
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.25);
+    --shadow-lg: 0 1px 2px rgba(0,0,0,.4), 0 14px 40px rgba(0,0,0,.35);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font);
+         -webkit-font-smoothing: antialiased; padding: 0 16px 40px; overflow-x: hidden; }
+  main { max-width: 1180px; margin: 0 auto; display: grid; gap: 18px; }
+  h1, h2, h3 { margin: 0; letter-spacing: -.01em; }
+  p { margin: 0; }
+  a { color: var(--accent); }
+  svg.i { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 2;
+          stroke-linecap: round; stroke-linejoin: round; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+          box-shadow: var(--shadow); padding: 20px; min-width: 0; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .card-title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+  .card-title svg.i { color: var(--muted); }
+
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px;
+         padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+         font-weight: 600; font-size: 14px; transition: background .15s, border-color .15s, color .15s, transform .1s, opacity .15s; }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .45; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover:not(:disabled) { background: var(--accent-2); border-color: var(--accent-2); }
+  .btn.sm { min-height: 34px; padding: 5px 10px; font-size: 13px; border-radius: 10px; }
+  .btn.sm svg.i { width: 16px; height: 16px; }
+  input[type=number], input[type=text], input[type=password], select {
+         font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 10px;
+         border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); min-width: 0; min-height: 38px; }
+  input:disabled, select:disabled { opacity: .55; }
+  input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
+
+  /* header */
+  .top { max-width: 1180px; margin: 0 auto; padding: 18px 0 16px; display: flex; align-items: center;
+         justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; flex: none;
+          background: linear-gradient(140deg, var(--vibe), var(--accent)); color: #fff;
+          box-shadow: 0 6px 16px rgba(91,70,228,.28); }
+  .logo svg.i { width: 24px; height: 24px; stroke-width: 2.2; }
+  .brand h1 { font-size: 20px; font-weight: 800; }
+  .brand p { font-size: 13px; color: var(--muted); }
+  .conn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .conn-status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;
+                 padding: 7px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
+  .conn-status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); }
+  .conn-status.live { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); background: var(--ok-soft); }
+  .conn-status.live .dot { background: var(--ok); animation: ping 2s infinite; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 80%,100% { box-shadow: 0 0 0 7px transparent; } }
+  .demo-banner { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 12px;
+                 background: var(--vibe-soft); color: var(--vibe); font-size: 13px; font-weight: 600; }
+  .hints { display: grid; gap: 6px; }
+  .hint { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--dry); }
+  .hint svg.i { width: 16px; height: 16px; margin-top: 2px; }
+
+  /* run hero */
+  .hero { padding: 0; overflow: hidden; box-shadow: var(--shadow-lg); position: relative; }
+  .hero::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--tone, var(--line)); transition: background .4s; }
+  .hero-main { padding: 22px 24px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; align-items: center; }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted);
+             display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 5px 11px;
+           border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; margin-left: auto; letter-spacing: 0; text-transform: none; }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .badge.run { background: var(--ok-soft); color: var(--ok); }
+  .badge.run .dot { animation: blink 1.4s infinite; }
+  .badge.err { background: var(--danger-soft); color: var(--danger); }
+  @keyframes blink { 50% { opacity: .25; } }
+  .phase { display: flex; gap: 16px; align-items: center; }
+  .phase-ico { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; flex: none;
+               background: var(--tone-soft, var(--surface-2)); color: var(--tone, var(--muted)); transition: background .4s, color .4s; }
+  .phase-ico svg.i { width: 28px; height: 28px; }
+  .phase h2 { font-size: clamp(20px, 4.2vw, 26px); font-weight: 800; line-height: 1.2; }
+  .phase p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .prog { margin-top: 16px; display: grid; gap: 6px; }
+  .prog-bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .prog-bar i { display: block; height: 100%; width: 0; background: var(--tone, var(--accent)); border-radius: 999px; transition: width .25s linear; }
+  .prog-bar.indet i { width: 30% !important; animation: indet 1.4s ease-in-out infinite; }
+  @keyframes indet { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+  .prog-txt { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .side { display: grid; gap: 12px; }
+  .cta { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 60px;
+         border-radius: 16px; border: 0; font-size: 18px; font-weight: 800;
+         background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 65%, var(--vibe)));
+         color: #fff; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 32%, transparent); transition: transform .12s, filter .2s, opacity .2s; }
+  .cta svg.i { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+  .cta:hover:not(:disabled) { filter: brightness(1.06); }
+  .cta:active:not(:disabled) { transform: scale(.985); }
+  .cta.stop { background: #dc2626; box-shadow: 0 8px 22px color-mix(in srgb, var(--danger) 30%, transparent); }
+  .cta:disabled { opacity: .45; box-shadow: none; filter: grayscale(.4); }
+  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .metric { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+  .metric .k { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .metric .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.2; }
+  .devstrip { border-top: 1px solid var(--line); background: var(--surface-2); padding: 12px 24px;
+              display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr); gap: 10px; }
+  .chip { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line);
+          background: var(--surface); min-width: 0; transition: border-color .3s, background .3s; }
+  .chip .ico { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none;
+               background: var(--surface-2); color: var(--faint); transition: background .3s, color .3s; }
+  .chip .ico svg.i { width: 18px; height: 18px; }
+  .chip .name { font-weight: 700; font-size: 13px; }
+  .chip .val { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip .txt { min-width: 0; flex: 1; }
+  .chip.on.blow { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+  .chip.on.blow .ico { background: var(--accent); color: #fff; }
+  .chip.on.vib { border-color: color-mix(in srgb, var(--vibe) 45%, var(--line)); background: var(--vibe-soft); }
+  .chip.on.vib .ico { background: var(--vibe); color: #fff; }
+  .on .spin { animation: spin .7s linear infinite; transform-origin: 50% 50%; }
+  .on .shake { animation: shake .16s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes shake { 0%,100% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-1.5px,.5px) rotate(-4deg); }
+                     50% { transform: translate(1px,-.5px) rotate(3deg); } 75% { transform: translate(1.5px,.5px) rotate(-2deg); } }
+  .sig { display: grid; gap: 6px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); min-width: 0; }
+  .sig-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+  .sig-top b { font-weight: 700; }
+  .sig-top .state { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  .sig-top .state.wet { color: var(--liquid); } .sig-top .state.rising { color: var(--dry); }
+  .bar { position: relative; height: 8px; border-radius: 999px; background: var(--surface-2); }
+  .bar .fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px; background: var(--base); transition: width .2s ease-out, background .3s; }
+  .bar .fill.rising { background: var(--dry); } .bar .fill.wet { background: var(--liquid); }
+  .bar .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: var(--liquid); left: 66.67%; }
+
+  /* layout */
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .col { display: grid; gap: 18px; min-width: 0; }
+
+  /* library bar */
+  .lib { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .lib select { flex: 1 1 180px; font-weight: 700; }
+  .savebar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin: -6px 0 14px; flex-wrap: wrap; }
+  .savebar svg.i { width: 14px; height: 14px; }
+  .savebar .ok { color: var(--ok); } .savebar .bad { color: var(--danger); }
+
+  /* palette */
+  .palette { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px; border-radius: 14px; background: var(--surface-2);
+             border: 1px dashed var(--line); margin-bottom: 14px; align-items: center; }
+  .palette .plabel { font-size: 12px; font-weight: 700; color: var(--muted); margin-right: 4px; }
+  .pal { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px 7px 8px; border-radius: 999px;
+         border: 1px solid var(--line); background: var(--surface); font-weight: 700; font-size: 13px;
+         touch-action: none; user-select: none; cursor: grab; }
+  .pal .pi { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--cs); color: var(--c); }
+  .pal .pi svg.i { width: 14px; height: 14px; }
+  .pal:hover:not(:disabled) { border-color: var(--c); }
+  .pal:disabled { opacity: .45; cursor: not-allowed; }
+
+  [data-c="baseline"] { --c: var(--base); --cs: var(--base-soft); }
+  [data-c="detect"] { --c: var(--liquid); --cs: var(--liquid-soft); }
+  [data-c="vibrate"] { --c: var(--vibe); --cs: var(--vibe-soft); }
+  [data-c="dry"] { --c: var(--dry); --cs: var(--dry-soft); }
+  [data-c="wait"] { --c: var(--wait); --cs: var(--wait-soft); }
+
+  /* sequence list */
+  .seq { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .sc { position: relative; }
+  .sc-card { border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 14px; background: var(--surface);
+             transition: box-shadow .2s, border-color .2s, opacity .2s; overflow: hidden; }
+  .sc.skip .sc-card { opacity: .5; }
+  .sc.active .sc-card { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); border-color: var(--c); }
+  .sc-head { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 6px; }
+  .handle { width: 30px; height: 38px; display: grid; place-items: center; border: 0; background: none; color: var(--faint);
+            border-radius: 8px; touch-action: none; cursor: grab; flex: none; }
+  .handle:hover:not(:disabled) { color: var(--fg); background: var(--surface-2); }
+  .handle:disabled { cursor: default; opacity: .35; }
+  .sc-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--cs); color: var(--c); flex: none; }
+  .sc-ico svg.i { width: 19px; height: 19px; }
+  .sc.active .sc-ico { background: var(--c); color: #fff; }
+  .sc-title { flex: 1; min-width: 0; }
+  .sc-title b { display: block; font-size: 14.5px; font-weight: 800; }
+  .sc-title .sc-sum { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sc-n { font-size: 11px; font-weight: 800; color: var(--faint); margin-right: 2px; }
+  .iconbtn { width: 34px; height: 34px; display: grid; place-items: center; border: 0; background: none; border-radius: 9px; color: var(--muted); flex: none; }
+  .iconbtn svg.i { width: 17px; height: 17px; }
+  .iconbtn:hover:not(:disabled) { background: var(--surface-2); color: var(--fg); }
+  .iconbtn.del:hover:not(:disabled) { color: var(--danger); background: var(--danger-soft); }
+  .iconbtn:disabled { opacity: .35; }
+  .sc-body { display: flex; flex-wrap: wrap; gap: 10px 14px; padding: 2px 14px 12px 46px; align-items: flex-end; }
+  .f { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .f input[type=number] { width: 92px; }
+  .f select { min-width: 120px; }
+  .f .unit { display: flex; align-items: center; gap: 6px; }
+  .f .unit span { font-weight: 500; }
+  .ck { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); min-height: 38px; cursor: pointer; }
+  .sc-prog { height: 3px; background: transparent; }
+  .sc-prog i { display: block; height: 100%; width: 0; background: var(--c); transition: width .25s linear; }
+  .sc-prog.indet i { width: 25%; animation: indet 1.4s ease-in-out infinite; }
+  .gap { display: flex; align-items: center; gap: 8px; padding: 6px 0 6px 22px; font-size: 12.5px; color: var(--muted); font-weight: 600; position: relative; }
+  .gap::before { content: ""; position: absolute; left: 30px; top: 0; bottom: 0; width: 2px; background: var(--line); }
+  .gap .pill { position: relative; display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line);
+               border-radius: 999px; padding: 3px 4px 3px 10px; margin-left: 20px; }
+  .gap .pill svg.i { width: 14px; height: 14px; }
+  .gap input { width: 68px; min-height: 28px; padding: 2px 8px; border-radius: 999px; font-size: 13px; }
+  .gap.active .pill { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .gap .left { color: var(--accent); font-weight: 700; }
+  .seq-empty { padding: 28px 16px; text-align: center; color: var(--faint); font-size: 14px; border: 2px dashed var(--line); border-radius: 14px; }
+  .placeholder { height: var(--ph, 64px); border: 2px dashed var(--accent); border-radius: 14px; background: var(--accent-soft); margin: 4px 0; }
+  .ghost { position: fixed; z-index: 1000; pointer-events: none; box-shadow: 0 18px 40px rgba(15,23,42,.25); opacity: .95;
+           border-radius: 14px; transform-origin: 0 0; }
+  .ghost .sc-card { background: var(--surface); }
+  body.dragging, body.dragging * { cursor: grabbing !important; user-select: none !important; }
+  .loopbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 12px 14px;
+             border-radius: 14px; background: var(--surface-2); font-size: 13px; font-weight: 600; }
+  .loopbar svg.i { color: var(--accent); }
+  .loopbar input { width: 76px; }
+  .lockmsg { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 10px 12px; border-radius: 12px;
+             background: var(--accent-soft); margin-bottom: 12px; }
+  .lockmsg svg.i { color: var(--accent); width: 16px; height: 16px; }
+
+  /* settings */
+  .rows { display: grid; gap: 12px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .row .lbl { font-size: 13px; font-weight: 700; min-width: 0; flex: 1 1 200px; }
+  .row .lbl small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+  .row input[type=number] { width: 100px; }
+  .row .unit { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+
+  /* chart + timeline */
+  .vread { display: flex; align-items: baseline; gap: 10px; }
+  .vread .big { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .vread .big small { font-size: 13px; color: var(--muted); font-weight: 600; margin-left: 2px; }
+  .chartwrap { position: relative; width: 100%; height: 210px; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .chart-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); font-size: 13px; pointer-events: none; }
+  .chart-empty span { background: var(--surface); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); }
+  .legend { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; }
+  .legend i.box { height: 10px; border: 0; border-radius: 3px; }
+  .timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
+  .evt { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 7px 6px; border-radius: 10px; }
+  .evt:first-child { background: var(--surface-2); }
+  .evt .ei { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); }
+  .evt .ei svg.i { width: 16px; height: 16px; }
+  .evt .et { font-size: 13.5px; line-height: 1.35; overflow-wrap: anywhere; }
+  .evt .tm { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .evt.c-detect .ei { color: var(--liquid); background: var(--liquid-soft); }
+  .evt.c-vibrate .ei { color: var(--vibe); background: var(--vibe-soft); }
+  .evt.c-dry .ei { color: var(--dry); background: var(--dry-soft); }
+  .evt.c-baseline .ei, .evt.c-wait .ei { color: var(--base); background: var(--base-soft); }
+  .evt.c-start .ei { color: var(--accent); background: var(--accent-soft); }
+  .evt.c-ok .ei { color: var(--ok); background: var(--ok-soft); }
+  .evt.c-err .ei { color: var(--danger); background: var(--danger-soft); }
+  .evt.c-err .et { color: var(--danger); }
+  .evt.c-minor .et { color: var(--muted); font-size: 13px; }
+  .tl-empty { color: var(--faint); font-size: 13px; padding: 18px 6px; text-align: center; }
+  .linkbtn { background: none; border: 0; padding: 6px 8px; font-size: 13px; font-weight: 600; color: var(--accent);
+             border-radius: 8px; display: inline-flex; gap: 6px; align-items: center; }
+  .linkbtn svg.i { width: 15px; height: 15px; }
+
+  details.dev { padding: 0; }
+  details.dev > summary { cursor: pointer; padding: 16px 20px; display: flex; align-items: center; gap: 10px; font-weight: 700; list-style: none; border-radius: var(--radius); }
+  details.dev > summary::-webkit-details-marker { display: none; }
+  details.dev > summary .chev { margin-left: auto; transition: transform .2s; color: var(--muted); }
+  details.dev[open] > summary .chev { transform: rotate(180deg); }
+  details.dev > summary svg.i { color: var(--muted); }
+  .dev-body { padding: 0 20px 20px; display: grid; gap: 14px; }
+  .raw { display: flex; gap: 8px; }
+  .raw input { flex: 1; font-family: var(--mono); }
+  pre#log { margin: 0; max-height: 220px; overflow: auto; font: 12px/1.5 var(--mono); color: var(--muted);
+            white-space: pre-wrap; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+  pre#log .err { color: var(--danger); } pre#log .tx { color: var(--accent); }
+  .gh-note { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .gh-note code { font-family: var(--mono); font-size: 11.5px; }
+  footer { text-align: center; font-size: 12px; color: var(--faint); padding-top: 4px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-width: 900px) {
+    .grid2, .hero-main { grid-template-columns: minmax(0, 1fr); }
+    .devstrip { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .devstrip .sig { grid-column: 1 / -1; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 14px; }
+    .card { padding: 14px; border-radius: 16px; }
+    .hero-main { padding: 20px 16px; }
+    .devstrip { padding: 12px 16px; }
+    .sc-body { padding-left: 14px; }
+    .conn { width: 100%; } .conn-status { flex: 1 1 100%; justify-content: center; } .conn .btn { flex: 1; }
+    .metric .v { font-size: 19px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-fan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><path d="M12 10.4c-.6-3 .4-6.6 3.3-6.6 2 0 2.9 1.6 2.2 3.1-.9 1.9-3.1 3-5.5 3.5Z"/><path d="M12 10.4c-.6-3 .4-6.6 3.3-6.6 2 0 2.9 1.6 2.2 3.1-.9 1.9-3.1 3-5.5 3.5Z" transform="rotate(120 12 12)"/><path d="M12 10.4c-.6-3 .4-6.6 3.3-6.6 2 0 2.9 1.6 2.2 3.1-.9 1.9-3.1 3-5.5 3.5Z" transform="rotate(240 12 12)"/></symbol>
+  <symbol id="i-vibe" viewBox="0 0 24 24"><path d="m2 8 2 2-2 2 2 2-2 2"/><path d="m22 8-2 2 2 2-2 2 2 2"/><rect x="8" y="5" width="8" height="14" rx="2"/><path d="M11 15.5h2"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.8c3.6 4.1 6.2 7.5 6.2 10.6a6.2 6.2 0 0 1-12.4 0c0-3.1 2.6-6.5 6.2-10.6Z"/><path d="M9 14.5a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><circle cx="10" cy="7" r="1"/><circle cx="4" cy="20" r="1"/><path d="M4.7 19.3 19 5"/><path d="m21 3-3 1 2 2Z"/><path d="M9.26 7.68 5 12l2 5"/><path d="m10 14 5 2 3.5-3.5"/><path d="m18 12 1-1 1 1-1 1Z"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></symbol>
+  <symbol id="i-tri" viewBox="0 0 24 24"><path d="M7 5v14l11-7Z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-6 4 4 5-8"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-unlink" viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7"/><path d="M15 7h2a5 5 0 0 1 4 8"/><path d="M8 12h4"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H7a5 5 0 1 1 .9-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19Z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg class="i"><use href="#i-list"/></svg></div>
+    <div>
+      <h1>uBlower Sequencer</h1>
+      <p>Build your own run from steps · <a href="https://yopalcodes.github.io/ublower-control/">classic control page</a></p>
+    </div>
+  </div>
+  <div class="conn">
+    <span id="connStatus" class="conn-status" role="status" aria-live="polite"><span class="dot"></span><span id="linkText">Not connected</span></span>
+    <button id="usbBtn" class="btn"><svg class="i"><use href="#i-usb"/></svg><span class="lbl">USB</span></button>
+    <button id="bleBtn" class="btn"><svg class="i"><use href="#i-bt"/></svg><span class="lbl">Bluetooth</span></button>
+    <button id="demoBtn" class="btn" hidden><svg class="i"><use href="#i-pulse"/></svg><span class="lbl">Demo</span></button>
+  </div>
+</header>
+
+<main>
+  <div id="demoBanner" class="demo-banner" hidden>
+    <svg class="i"><use href="#i-info"/></svg>
+    <span>Demo mode: a simulated board answers instead of real hardware. Remove <code>?demo</code> from the address to use the real board.</span>
+  </div>
+  <div id="apiHints" class="hints"></div>
+
+  <!-- RUN -->
+  <section id="hero" class="card hero" aria-labelledby="phaseTitle">
+    <div class="hero-main">
+      <div>
+        <div class="eyebrow"><svg class="i" style="width:16px;height:16px"><use href="#i-repeat"/></svg><span id="eyebrowName">Sequence</span>
+          <span id="runBadge" class="badge"><span class="dot"></span><span id="runBadgeText">Offline</span></span></div>
+        <div class="phase" aria-live="polite">
+          <div class="phase-ico" aria-hidden="true"><svg class="i"><use id="phaseIcoUse" href="#i-plug"/></svg></div>
+          <div style="min-width:0">
+            <h2 id="phaseTitle">Connect to start</h2>
+            <p id="phaseDetail">Connect the board over USB or Bluetooth (buttons at the top). You can build the sequence below in the meantime.</p>
+          </div>
+        </div>
+        <div class="prog" id="prog" hidden>
+          <div class="prog-bar" id="progBar"><i id="progFill"></i></div>
+          <div class="prog-txt"><span id="progLeft">—</span><span id="progRight">—</span></div>
+        </div>
+      </div>
+      <div class="side">
+        <button id="runBtn" class="cta" disabled><svg class="i"><use id="runIco" href="#i-play"/></svg><span id="runLbl">Run sequence</span></button>
+        <div class="metrics">
+          <div class="metric"><div class="k">Loop</div><div class="v" id="mLoop">—</div></div>
+          <div class="metric"><div class="k">Elapsed</div><div class="v" id="mElapsed">—</div></div>
+          <div class="metric"><div class="k" title="Liquid detections this run">Detected</div><div class="v" id="mDet">0</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="devstrip">
+      <div id="chipB" class="chip blow"><span class="ico"><svg class="i spin"><use href="#i-fan"/></svg></span>
+        <div class="txt"><div class="name">Blower 1</div><div class="val num" id="chipBVal">—</div></div></div>
+      <div id="chipE" class="chip vib"><span class="ico"><svg class="i shake"><use href="#i-vibe"/></svg></span>
+        <div class="txt"><div class="name">ERM 1</div><div class="val" id="chipEVal">—</div></div></div>
+      <div class="sig">
+        <div class="sig-top"><b>Needle signal <span class="muted num" id="sigNum" style="font-weight:500"></span></b><span id="sigState" class="state">—</span></div>
+        <div class="bar"><div class="fill" id="sigFill"></div><div class="tick" title="liquid threshold"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <div class="col">
+      <!-- BUILDER -->
+      <section class="card" aria-labelledby="seqTitle">
+        <div class="card-head">
+          <h3 class="card-title" id="seqTitle"><svg class="i"><use href="#i-list"/></svg>Sequence</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn sm" id="exportBtn" title="Download this sequence as a JSON file"><svg class="i"><use href="#i-down"/></svg>Export</button>
+            <button class="btn sm" id="importBtn" title="Load a sequence JSON file"><svg class="i"><use href="#i-up"/></svg>Import</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden>
+          </div>
+        </div>
+        <div class="lib">
+          <label for="libSel" class="sr">Saved sequences</label>
+          <select id="libSel"></select>
+          <button class="btn sm" id="newBtn" title="Start a new, empty sequence"><svg class="i"><use href="#i-plus"/></svg>New</button>
+          <button class="btn sm" id="dupBtn" title="Save a copy under a new name"><svg class="i"><use href="#i-copy"/></svg>Copy</button>
+          <button class="btn sm" id="renBtn" title="Rename"><svg class="i"><use href="#i-edit"/></svg>Rename</button>
+          <button class="btn sm" id="delSeqBtn" title="Delete this sequence"><svg class="i"><use href="#i-trash"/></svg></button>
+        </div>
+        <div class="savebar" id="saveBar"><svg class="i"><use href="#i-check"/></svg><span id="saveTxt">Saved in this browser</span></div>
+        <div id="lockMsg" class="lockmsg" hidden><svg class="i"><use href="#i-lock"/></svg><span>The sequence is running. Stop it to edit the steps.</span></div>
+
+        <div class="palette" id="palette">
+          <span class="plabel">Drag in, or tap to add:</span>
+        </div>
+        <ol class="seq" id="seq" aria-label="Steps"></ol>
+        <div class="loopbar">
+          <svg class="i"><use href="#i-repeat"/></svg>
+          <span>When the last step ends</span>
+          <select id="repMode" aria-label="Repeat mode">
+            <option value="forever">repeat until Stop</option>
+            <option value="count">repeat a set number of times</option>
+            <option value="once">stop (run once)</option>
+          </select>
+          <span id="repCountWrap" class="unit" style="display:inline-flex;align-items:center;gap:6px"><input id="repCount" type="number" min="1" max="9999" step="1" aria-label="Number of loops"><span class="muted">loops total</span></span>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="card" aria-labelledby="setTitle">
+        <div class="card-head"><h3 class="card-title" id="setTitle"><svg class="i"><use href="#i-sliders"/></svg>Detection settings <span class="muted small" style="font-weight:500">(saved with the sequence)</span></h3></div>
+        <div class="rows">
+          <div class="row"><div class="lbl">Liquid threshold<small>Needle voltage rise above the reference that counts as liquid. "Dry" is below half of this.</small></div>
+            <div class="unit"><input id="thrIn" type="number" min="0.001" max="2" step="0.01"><span>V</span>
+              <button class="btn sm" id="useBoardThr" title="Copy the value the board is configured with" hidden>Use board <span id="boardThr"></span></button></div></div>
+          <div class="row"><div class="lbl">Readings in a row<small>Consecutive readings (10 per second) needed to call liquid or dry. Filters out noise.</small></div>
+            <div class="unit"><input id="hitsIn" type="number" min="1" max="50" step="1"><span>readings</span></div></div>
+          <div class="row"><div class="lbl">Reference level<small>Set by a Dry baseline step. Without one, 0 V is used.</small></div>
+            <div class="unit"><b class="num" id="refView" style="color:var(--fg)">0 V</b><button class="btn sm" id="refReset">Reset to 0</button></div></div>
+        </div>
+      </section>
+
+      <!-- GITHUB SYNC -->
+      <details class="card dev" id="ghCard">
+        <summary><svg class="i"><use href="#i-cloud"/></svg>Sync to GitHub<span class="muted small" style="font-weight:500" id="ghSum">off · saved in this browser only</span><svg class="i chev"><use href="#i-chev"/></svg></summary>
+        <div class="dev-body">
+          <p class="gh-note">Every change is already saved in this browser and survives a reload. To get the same sequences on another computer or phone,
+            add a GitHub token: the page then saves all your sequences to <code id="ghPathView">sequences.json</code> in the site's repository, and every device that opens the page loads them from there.
+            Create a <b>fine-grained token</b> at github.com → Settings → Developer settings, limited to this one repository with <b>Contents: Read and write</b>.
+            The token stays in this browser only. The repository is public, so anyone can read the saved sequences.</p>
+          <div class="rows">
+            <div class="row"><div class="lbl">Token</div><input id="ghToken" type="password" placeholder="github_pat_…" autocomplete="off" style="flex:1 1 240px"></div>
+            <div class="row"><div class="lbl">Repository<small>owner/name</small></div><input id="ghRepo" type="text" style="flex:1 1 240px"></div>
+            <div class="row"><label class="ck"><input type="checkbox" id="ghAuto"> Push changes automatically (a few seconds after you stop editing)</label></div>
+            <div class="row" style="justify-content:flex-start;gap:8px">
+              <button class="btn sm primary" id="ghPush"><svg class="i"><use href="#i-up"/></svg>Save to GitHub now</button>
+              <button class="btn sm" id="ghPull"><svg class="i"><use href="#i-down"/></svg>Load from GitHub</button>
+            </div>
+            <div class="gh-note" id="ghStatus"></div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="col">
+      <section class="card" aria-labelledby="chartTitle">
+        <div class="card-head">
+          <h3 class="card-title" id="chartTitle"><svg class="i"><use href="#i-chart"/></svg>Needle voltage</h3>
+          <div class="vread"><span class="big num"><span id="voltView">—</span><small>V</small></span></div>
+        </div>
+        <div class="chartwrap">
+          <canvas id="chart" aria-label="Needle voltage over the last 30 seconds" role="img"></canvas>
+          <div id="chartEmpty" class="chart-empty"><span>Live readings appear here once connected</span></div>
+        </div>
+        <div class="legend">
+          <span><i style="border-color:var(--accent)"></i>Voltage</span>
+          <span><i style="border-color:var(--liquid); border-top-style:dashed"></i>Liquid threshold</span>
+          <span><i style="border-color:var(--faint); border-top-style:dotted"></i>Reference</span>
+          <span><i class="box" style="background:var(--shade-blow)"></i>Blower on</span>
+          <span><i class="box" style="background:var(--shade-vibe)"></i>ERM on</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="tlTitle">
+        <div class="card-head">
+          <h3 class="card-title" id="tlTitle"><svg class="i"><use href="#i-list"/></svg>Activity</h3>
+          <button id="clearTl" class="linkbtn" type="button">Clear</button>
+        </div>
+        <ol id="timeline" class="timeline" aria-live="polite"></ol>
+        <div id="tlEmpty" class="tl-empty">Each step logs here as it starts and finishes.</div>
+      </section>
+
+      <details class="card dev">
+        <summary><svg class="i"><use href="#i-term"/></svg>Developer<span class="muted small" style="font-weight:500">raw commands, serial log</span><svg class="i chev"><use href="#i-chev"/></svg></summary>
+        <div class="dev-body">
+          <form id="rawForm" class="raw">
+            <label for="rawInput" class="sr">Raw command</label>
+            <input id="rawInput" type="text" placeholder="raw command, e.g. ?" autocomplete="off">
+            <button type="submit" class="btn" id="rawBtn">Send</button>
+          </form>
+          <pre id="log" aria-label="Serial log"></pre>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <footer>The page runs the sequence and drives the board with its plain commands (on / off / Hz / opto), so the board firmware is unchanged. Keep this tab open while a sequence runs.</footer>
+</main>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const MIN_HZ = 24000, MAX_HZ = 27000;
+const WINDOW_MS = 30000;
+const qs = new URLSearchParams(location.search);
+if (['dark', 'light'].includes(qs.get('theme'))) document.documentElement.dataset.theme = qs.get('theme');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const fmtV = v => v === null || v === undefined || Number.isNaN(v) ? '—' : (v >= 0 ? '+' : '') + v.toFixed(4);
+const fmtHz = f => f === null || f === undefined ? '—' : Number(f).toLocaleString('en-US');
+const fmtS = s => { s = Math.max(0, s); return s >= 60 ? fmtDur(s * 1000) : (s < 10 ? s.toFixed(1) : Math.round(s)) + ' s'; };
+const fmtDur = ms => {
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0');
+};
+const clock = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const clampHz = hz => Math.min(MAX_HZ, Math.max(MIN_HZ, Math.round(+hz || 24800)));
+const num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+const uid = () => Math.random().toString(36).slice(2, 9);
+const log = (msg, cls) => {
+  const line = document.createElement('div');
+  line.textContent = msg; if (cls) line.className = cls;
+  $('log').prepend(line);
+  while ($('log').childElementCount > 300) $('log').lastChild.remove();
+};
+
+// ======================================================================
+// Step types
+// ======================================================================
+const HZ_OPTS = [['24800', 'Low · 24,800 Hz'], ['25200', 'Medium · 25,200 Hz'], ['25500', 'High · 25,500 Hz']];
+const TYPES = {
+  baseline: { name: 'Dry baseline', icon: 'i-pulse',
+    defaults: { secs: 3, blower: false, hz: 24800, maxDry: 0.03, firstOnly: true, after: 0 },
+    summary: s => `Average ${s.secs} s of readings, blower ${s.blower ? 'on' : 'off'}` + (s.maxDry > 0 ? ` · fail if above ${s.maxDry} V` : '') },
+  detect: { name: 'Detect liquid', icon: 'i-drop',
+    defaults: { blower: true, hz: 24800, timeout: 360, onTimeout: 'stop', after: 0 },
+    summary: s => `Blower ${s.blower ? 'on' : 'off'} until liquid · give up after ${s.timeout} s` },
+  vibrate: { name: 'Vibrate', icon: 'i-vibe',
+    defaults: { secs: 5, blower: false, hz: 24800, after: 0 },
+    summary: s => `ERM 1 for ${s.secs} s` + (s.blower ? ', blower on' : '') },
+  dry: { name: 'Blow dry', icon: 'i-wind',
+    defaults: { mode: 'until', secs: 10, min: 1, max: 120, hz: 24800, onTimeout: 'next', after: 0 },
+    summary: s => s.mode === 'fixed' ? `Blower 1 for ${s.secs} s` : `Blower 1 until dry (${s.min}–${s.max} s)` },
+  wait: { name: 'Wait', icon: 'i-clock',
+    defaults: { secs: 5, after: 0 },
+    summary: s => `Everything off for ${s.secs} s` },
+};
+const ORDER = ['baseline', 'detect', 'vibrate', 'dry', 'wait'];
+const newStep = (type, extra) => ({ id: uid(), type, firstOnly: false, skip: false, ...TYPES[type].defaults, ...(extra || {}) });
+
+const PRESETS = () => ({
+  'Classic auto run': { repeat: { mode: 'forever', count: 3 }, threshold: 0.4, hits: 2,
+    steps: [newStep('baseline'), newStep('detect'), newStep('vibrate'), newStep('dry')] },
+});
+
+// Field markup per type. data-k is the step property; data-t the value type.
+function fieldsHtml(s) {
+  const n = (k, label, unit, min, max, step) =>
+    `<label class="f">${label}<span class="unit"><input type="number" data-k="${k}" data-t="n" min="${min}" max="${max}" step="${step}" value="${s[k]}"><span>${unit}</span></span></label>`;
+  const sel = (k, label, opts) =>
+    `<label class="f">${label}<select data-k="${k}" data-t="s">${opts.map(([v, t]) => `<option value="${v}"${String(s[k]) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  const ck = (k, label) => `<label class="ck"><input type="checkbox" data-k="${k}" data-t="b"${s[k] ? ' checked' : ''}>${label}</label>`;
+  const hz = () => {
+    const known = HZ_OPTS.some(([v]) => +v === s.hz);
+    return `<label class="f">Strength<select data-k="hz" data-t="hz">${HZ_OPTS.map(([v, t]) => `<option value="${v}"${+v === s.hz ? ' selected' : ''}>${t}</option>`).join('')}<option value="custom"${known ? '' : ' selected'}>Custom…</option></select></label>` +
+      (known ? '' : n('hz', 'Custom', 'Hz', MIN_HZ, MAX_HZ, 10));
+  };
+  const blow = (k) => sel(k, 'Blower 1', [['true', 'On'], ['false', 'Off']]);
+  let h = '';
+  switch (s.type) {
+    case 'baseline': h = n('secs', 'Measure for', 's', 0.5, 60, 0.5) + blow('blower') + (s.blower ? hz() : '') + n('maxDry', 'Fail if above (0 = never)', 'V', 0, 2, 0.01); break;
+    case 'detect': h = blow('blower') + (s.blower ? hz() : '') + n('timeout', 'Give up after', 's', 1, 36000, 1) +
+      sel('onTimeout', 'If no liquid', [['stop', 'Stop the run'], ['next', 'Go to next step']]); break;
+    case 'vibrate': h = n('secs', 'Vibrate for', 's', 0.1, 3600, 0.5) + blow('blower') + (s.blower ? hz() : ''); break;
+    case 'dry': h = sel('mode', 'Blow', [['until', 'Until dry'], ['fixed', 'For a set time']]) +
+      (s.mode === 'fixed' ? n('secs', 'Blow for', 's', 0.1, 36000, 0.5)
+        : n('min', 'At least', 's', 0, 3600, 0.5) + n('max', 'At most', 's', 1, 36000, 1) +
+          sel('onTimeout', 'If still wet', [['next', 'Go to next step'], ['stop', 'Stop the run']])) + hz(); break;
+    case 'wait': h = n('secs', 'Wait for', 's', 0.1, 36000, 0.5); break;
+  }
+  return h + ck('firstOnly', 'First loop only') + ck('skip', 'Skip');
+}
+
+// ======================================================================
+// Library: all sequences, saved in localStorage, optionally on GitHub
+// ======================================================================
+const LS_LIB = 'ublowerSeq.library.v1', LS_GH = 'ublowerSeq.github.v1';
+let lib = null;     // { current, sequences: { name: seq }, updated }
+const seq = () => lib.sequences[lib.current];
+
+function sanitizeSeq(q) {
+  q = q && typeof q === 'object' ? q : {};
+  const out = {
+    repeat: { mode: ['forever', 'count', 'once'].includes(q.repeat?.mode) ? q.repeat.mode : 'forever', count: num(q.repeat?.count, 1, 9999, 3) },
+    threshold: num(q.threshold, 0.001, 2, 0.4), hits: Math.round(num(q.hits, 1, 50, 2)), steps: [],
+  };
+  for (const s of Array.isArray(q.steps) ? q.steps : []) {
+    if (!TYPES[s?.type]) continue;
+    const d = newStep(s.type);
+    for (const k of Object.keys(d)) if (k !== 'id' && s[k] !== undefined && typeof s[k] === typeof d[k]) d[k] = s[k];
+    d.hz = clampHz(d.hz);
+    out.steps.push(d);
+  }
+  return out;
+}
+function sanitizeLib(l) {
+  if (!l || typeof l !== 'object' || !l.sequences || typeof l.sequences !== 'object') return null;
+  const sequences = {};
+  for (const [k, v] of Object.entries(l.sequences)) if (k.trim()) sequences[k.trim().slice(0, 60)] = sanitizeSeq(v);
+  const names = Object.keys(sequences);
+  if (!names.length) return null;
+  return { current: sequences[l.current] ? l.current : names[0], sequences, updated: l.updated || null };
+}
+const exportLib = () => ({
+  format: 'ublower-sequencer', version: 1, updated: lib.updated, current: lib.current,
+  sequences: Object.fromEntries(Object.entries(lib.sequences).map(([k, q]) =>
+    [k, { ...q, steps: q.steps.map(({ id, ...rest }) => rest) }])),
+});
+
+let saveTimer = null;
+function save(pushable = true) {
+  lib.updated = new Date().toISOString();
+  try { localStorage.setItem(LS_LIB, JSON.stringify(lib)); setSave('ok', 'Saved in this browser'); }
+  catch (e) { setSave('bad', 'Could not save in this browser: ' + e.message); }
+  if (pushable && gh.token && gh.auto) {
+    clearTimeout(saveTimer);
+    setSave('ok', 'Saved in this browser · GitHub push pending…');
+    saveTimer = setTimeout(() => ghPush(true), 4000);
+  }
+}
+function setSave(kind, text) {
+  $('saveTxt').textContent = text;
+  $('saveBar').querySelector('svg').classList.toggle('ok', kind === 'ok');
+  $('saveBar').classList.toggle('bad', kind === 'bad');
+}
+
+async function loadLib() {
+  try { lib = sanitizeLib(JSON.parse(localStorage.getItem(LS_LIB))); } catch { lib = null; }
+  if (lib) return 'browser';
+  // First visit on this device: take the sequences saved on GitHub (the site's sequences.json).
+  try {
+    const r = await fetch('sequences.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) lib = sanitizeLib(await r.json());
+  } catch {}
+  if (lib) { localStorage.setItem(LS_LIB, JSON.stringify(lib)); return 'site'; }
+  lib = { current: 'Classic auto run', sequences: PRESETS(), updated: null };
+  return 'default';
+}
+
+// ======================================================================
+// GitHub sync (Contents API)
+// ======================================================================
+let gh = { token: '', repo: 'YopalCodes/ublower-sequencer', path: 'sequences.json', branch: 'main', auto: true, lastPush: null };
+try { gh = { ...gh, ...JSON.parse(localStorage.getItem(LS_GH) || '{}') }; } catch {}
+const saveGh = () => localStorage.setItem(LS_GH, JSON.stringify(gh));
+const b64enc = s => { const b = new TextEncoder().encode(s); let t = ''; for (const c of b) t += String.fromCharCode(c); return btoa(t); };
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const ghUrl = () => `https://api.github.com/repos/${gh.repo}/contents/${gh.path}`;
+const ghHeaders = () => ({ Accept: 'application/vnd.github+json', ...(gh.token ? { Authorization: 'Bearer ' + gh.token } : {}) });
+
+async function ghGet() {
+  const r = await fetch(ghUrl() + '?ref=' + gh.branch + '&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' });
+  if (r.status === 404) return { sha: null, data: null };
+  if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.json().catch(() => ({}))).message || r.statusText}`);
+  const j = await r.json();
+  return { sha: j.sha, data: JSON.parse(b64dec(j.content)) };
+}
+let pushing = false, pushAgain = false;
+async function ghPush(auto) {
+  if (!gh.token) { ghStatus('bad', 'Add a token first.'); return; }
+  if (pushing) { pushAgain = true; return; }
+  pushing = true;
+  ghStatus('', 'Saving to GitHub…');
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { sha } = await ghGet();
+      const body = { message: `Update sequences (${lib.current})`, branch: gh.branch,
+        content: b64enc(JSON.stringify(exportLib(), null, 2) + '\n'), ...(sha ? { sha } : {}) };
+      const r = await fetch(ghUrl(), { method: 'PUT', headers: { ...ghHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.status === 409 && attempt === 0) continue;   // sha changed under us: retry once
+      if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.json().catch(() => ({}))).message || r.statusText}`);
+      gh.lastPush = new Date().toISOString(); saveGh();
+      ghStatus('ok', `Saved to GitHub at ${clock()}. Other devices get it when they load from GitHub (or on their first visit).`);
+      setSave('ok', `Saved in this browser · on GitHub ${clock()}`);
+      break;
+    }
+  } catch (e) {
+    ghStatus('bad', 'GitHub save failed: ' + e.message);
+    setSave('bad', 'Saved in this browser · GitHub save failed');
+  } finally {
+    pushing = false;
+    if (pushAgain) { pushAgain = false; ghPush(auto); }
+  }
+}
+async function ghPull() {
+  ghStatus('', 'Loading from GitHub…');
+  try {
+    const { data } = await ghGet();
+    const l = sanitizeLib(data);
+    if (!l) { ghStatus('bad', 'Nothing saved on GitHub yet.'); return; }
+    if (!confirm(`Replace the sequences in this browser with the ${Object.keys(l.sequences).length} saved on GitHub?`)) { ghStatus('', ''); return; }
+    lib = l; save(false); renderAll();
+    ghStatus('ok', `Loaded ${Object.keys(l.sequences).length} sequence(s) from GitHub.`);
+  } catch (e) { ghStatus('bad', 'GitHub load failed: ' + e.message); }
+}
+function ghStatus(kind, text) {
+  const el = $('ghStatus'); el.textContent = text;
+  el.style.color = kind === 'bad' ? 'var(--danger)' : kind === 'ok' ? 'var(--ok)' : '';
+}
+function renderGh() {
+  if (document.activeElement !== $('ghToken')) $('ghToken').value = gh.token;
+  if (document.activeElement !== $('ghRepo')) $('ghRepo').value = gh.repo;
+  $('ghAuto').checked = gh.auto;
+  $('ghPathView').textContent = gh.path;
+  $('ghPush').disabled = !gh.token;
+  $('ghSum').textContent = gh.token ? (gh.auto ? 'on · pushes changes automatically' : 'on · push by hand') : 'off · saved in this browser only';
+}
+$('ghToken').onchange = e => { gh.token = e.target.value.trim(); saveGh(); renderGh(); if (gh.token) ghStatus('', 'Token saved in this browser.'); };
+$('ghRepo').onchange = e => { const v = e.target.value.trim(); if (/^[\w.-]+\/[\w.-]+$/.test(v)) { gh.repo = v; saveGh(); } renderGh(); };
+$('ghAuto').onchange = e => { gh.auto = e.target.checked; saveGh(); renderGh(); };
+$('ghPush').onclick = () => ghPush(false);
+$('ghPull').onclick = ghPull;
+
+// ======================================================================
+// Builder UI
+// ======================================================================
+function renderLib() {
+  const sel = $('libSel');
+  sel.replaceChildren(...Object.keys(lib.sequences).map(k => { const o = document.createElement('option'); o.value = o.textContent = k; return o; }));
+  sel.value = lib.current;
+  $('eyebrowName').textContent = lib.current;
+}
+function renderSettings() {
+  const q = seq();
+  if (document.activeElement !== $('thrIn')) $('thrIn').value = q.threshold;
+  if (document.activeElement !== $('hitsIn')) $('hitsIn').value = q.hits;
+  $('repMode').value = q.repeat.mode;
+  $('repCount').value = q.repeat.count;
+  $('repCountWrap').hidden = q.repeat.mode !== 'count';
+}
+
+function stepEl(s, i) {
+  const T = TYPES[s.type];
+  const li = document.createElement('li');
+  li.className = 'sc' + (s.skip ? ' skip' : '');
+  li.dataset.id = s.id; li.dataset.c = s.type;
+  li.innerHTML = `
+    <div class="sc-card">
+      <div class="sc-head">
+        <button class="handle" type="button" aria-label="Drag to reorder (or use arrow keys)" title="Drag to reorder"><svg class="i"><use href="#i-grip"/></svg></button>
+        <span class="sc-ico"><svg class="i"><use href="#${T.icon}"/></svg></span>
+        <div class="sc-title"><b><span class="sc-n">${i + 1}</span> ${T.name}</b><span class="sc-sum"></span></div>
+        <button class="iconbtn" data-act="test" type="button" title="Run only this step now"><svg class="i"><use href="#i-tri"/></svg></button>
+        <button class="iconbtn" data-act="dup" type="button" title="Duplicate"><svg class="i"><use href="#i-copy"/></svg></button>
+        <button class="iconbtn del" data-act="del" type="button" title="Delete"><svg class="i"><use href="#i-trash"/></svg></button>
+      </div>
+      <div class="sc-body">${fieldsHtml(s)}</div>
+      <div class="sc-prog"><i></i></div>
+    </div>
+    <div class="gap"><span class="pill"><svg class="i"><use href="#i-clock"/></svg>then wait
+      <input type="number" data-k="after" data-t="n" min="0" max="36000" step="0.5" value="${s.after}" aria-label="Seconds to wait before the next step">s
+      <span class="left" data-left></span></span><span class="muted" style="font-weight:500">${s.after > 0 ? 'everything off' : ''}</span></div>`;
+  li.querySelector('.sc-sum').textContent = T.summary(s) + (s.firstOnly ? ' · first loop only' : '');
+  return li;
+}
+function renderSeq() {
+  const list = $('seq'), q = seq();
+  list.replaceChildren(...q.steps.map(stepEl));
+  if (!q.steps.length) {
+    const e = document.createElement('li'); e.className = 'seq-empty'; e.textContent = 'No steps yet. Drag a step here from the bar above, or tap one to add it.';
+    list.append(e);
+  }
+  applyLock();
+}
+function renderAll() { renderLib(); renderSettings(); renderSeq(); renderGh(); render(); }
+
+function applyLock() {
+  const locked = !!run;
+  $('lockMsg').hidden = !locked;
+  document.querySelectorAll('#seq input, #seq select, #seq button, #palette .pal, .lib button, .lib select, #repMode, #repCount, #thrIn, #hitsIn, #importBtn, #ghPull, #refReset, #useBoardThr')
+    .forEach(el => { el.disabled = locked; });
+  document.querySelectorAll('#seq [data-act="test"]').forEach(b => { b.disabled = locked || !link; });
+}
+
+// palette
+for (const t of ORDER) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'pal'; b.dataset.type = t; b.dataset.c = t;
+  b.innerHTML = `<span class="pi"><svg class="i"><use href="#${TYPES[t].icon}"/></svg></span>${TYPES[t].name}`;
+  $('palette').append(b);
+}
+
+// field edits
+$('seq').addEventListener('input', onField);
+$('seq').addEventListener('change', onField);
+function onField(e) {
+  const el = e.target, k = el.dataset.k;
+  if (!k) return;
+  const li = el.closest('.sc'), s = seq().steps.find(x => x.id === li?.dataset.id);
+  if (!s) return;
+  const t = el.dataset.t;
+  if ((t === 's' || t === 'hz') && e.type === 'input') return;   // selects: act once, on change
+  let rerender = false;
+  if (t === 'b') { s[k] = el.checked; li.classList.toggle('skip', s.skip); }
+  else if (t === 's') { s[k] = el.value === 'true' ? true : el.value === 'false' ? false : el.value; rerender = e.type === 'change'; }
+  else if (t === 'hz') { if (el.value !== 'custom') s.hz = +el.value; else s.hz = s.hz + 1 > MAX_HZ ? s.hz - 1 : s.hz + 1; rerender = true; }
+  else if (t === 'n') {
+    if (el.value === '' ) return;
+    const min = +el.min, max = +el.max;
+    s[k] = num(el.value, min, max, s[k]);
+    if (e.type === 'change') { el.value = s[k]; if (k === 'after' || k === 'hz') rerender = true; }
+  }
+  if (rerender && e.type === 'change') { renderSeq(); }
+  else li.querySelector('.sc-sum').textContent = TYPES[s.type].summary(s) + (s.firstOnly ? ' · first loop only' : '');
+  save();
+}
+
+// step buttons
+$('seq').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const q = seq(), i = q.steps.findIndex(x => x.id === b.closest('.sc').dataset.id);
+  if (i < 0) return;
+  if (b.dataset.act === 'del') { q.steps.splice(i, 1); renderSeq(); save(); }
+  else if (b.dataset.act === 'dup') { q.steps.splice(i + 1, 0, { ...structuredClone(q.steps[i]), id: uid() }); renderSeq(); save(); }
+  else if (b.dataset.act === 'test') startRun([q.steps[i]], true);
+});
+// keyboard reorder on the handle
+$('seq').addEventListener('keydown', e => {
+  if (!e.target.classList.contains('handle') || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault();
+  const q = seq(), id = e.target.closest('.sc').dataset.id, i = q.steps.findIndex(x => x.id === id);
+  const j = i + (e.key === 'ArrowUp' ? -1 : 1);
+  if (j < 0 || j >= q.steps.length) return;
+  q.steps.splice(j, 0, q.steps.splice(i, 1)[0]);
+  renderSeq(); save();
+  document.querySelector(`.sc[data-id="${id}"] .handle`)?.focus();
+});
+
+// ---------- drag and drop (pointer events: works with mouse and touch) ----------
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  if (run || e.button > 0) return;
+  const handle = e.target.closest('#seq .handle'), pal = e.target.closest('#palette .pal');
+  if (!handle && !pal) return;
+  const src = handle ? handle.closest('.sc') : pal;
+  drag = { kind: handle ? 'move' : 'new', id: handle ? src.dataset.id : null, type: pal ? pal.dataset.type : null,
+           src, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, active: false, pid: e.pointerId };
+  if (handle) e.preventDefault();
+});
+window.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (!drag.active) {
+    if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < 6) return;
+    beginDrag();
+  }
+  e.preventDefault();
+  moveDrag();
+}, { passive: false });
+window.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const d = drag;
+  if (!d.active) { drag = null; if (d.kind === 'new') addStep(d.type, seq().steps.length); return; }
+  endDrag(true);
+});
+window.addEventListener('pointercancel', () => { if (drag) endDrag(false); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && drag?.active) endDrag(false); });
+
+function beginDrag() {
+  const d = drag; d.active = true;
+  document.body.classList.add('dragging');
+  const r = d.src.getBoundingClientRect();
+  d.offX = d.x0 - r.left; d.offY = d.y0 - r.top;
+  const g = d.src.cloneNode(true);
+  g.classList.add('ghost'); g.style.width = r.width + 'px'; g.style.left = '0'; g.style.top = '0';
+  document.body.append(g); d.ghost = g;
+  d.ph = document.createElement('li'); d.ph.className = 'placeholder';
+  d.ph.style.setProperty('--ph', (d.kind === 'move' ? d.src.querySelector('.sc-card').offsetHeight : 64) + 'px');
+  if (d.kind === 'move') { d.src.after(d.ph); d.src.hidden = true; }
+  $('seq').querySelector('.seq-empty')?.setAttribute('hidden', '');
+  const scroll = () => {
+    if (!drag?.active) return;
+    const edge = 70;
+    if (drag.y < edge) window.scrollBy(0, -Math.ceil((edge - drag.y) / 5));
+    else if (drag.y > innerHeight - edge) window.scrollBy(0, Math.ceil((drag.y - innerHeight + edge) / 5));
+    moveDrag(true);
+    requestAnimationFrame(scroll);
+  };
+  requestAnimationFrame(scroll);
+}
+function moveDrag(fromScroll) {
+  const d = drag, list = $('seq');
+  if (!fromScroll) d.ghost.style.transform = `translate(${d.x - d.offX}px, ${d.y - d.offY}px) rotate(${d.kind === 'new' ? 0 : 1}deg)`;
+  const lr = list.getBoundingClientRect();
+  const over = d.kind === 'move' || (d.x > lr.left - 60 && d.x < lr.right + 60 && d.y > lr.top - 80 && d.y < lr.bottom + 80);
+  if (!over) { d.ph.remove(); return; }
+  const items = [...list.querySelectorAll(':scope > .sc')].filter(el => !el.hidden);
+  let before = null;
+  for (const el of items) { const r = el.getBoundingClientRect(); if (d.y < r.top + r.height / 2) { before = el; break; } }
+  if (before) { if (d.ph.nextSibling !== before) list.insertBefore(d.ph, before); }
+  else if (list.lastElementChild !== d.ph) list.append(d.ph);
+}
+function endDrag(commit) {
+  const d = drag; drag = null;
+  document.body.classList.remove('dragging');
+  d.ghost?.remove();
+  let idx = -1;
+  if (commit && d.ph.isConnected) idx = [...$('seq').children].filter(el => el.classList.contains('sc') && !el.hidden || el === d.ph).indexOf(d.ph);
+  d.ph.remove();
+  if (d.kind === 'move') d.src.hidden = false;
+  if (idx < 0) { renderSeq(); return; }
+  const q = seq();
+  if (d.kind === 'move') {
+    const i = q.steps.findIndex(x => x.id === d.id);
+    const [s] = q.steps.splice(i, 1);
+    q.steps.splice(idx, 0, s);
+    renderSeq(); save();
+  } else addStep(d.type, idx);
+}
+function addStep(type, idx) {
+  const q = seq(), s = newStep(type);
+  q.steps.splice(idx, 0, s);
+  renderSeq(); save();
+  const el = document.querySelector(`.sc[data-id="${s.id}"]`);
+  el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+// library controls
+const askName = (msg, def) => {
+  const n = (prompt(msg, def) || '').trim().slice(0, 60);
+  if (!n) return null;
+  if (lib.sequences[n]) { alert(`"${n}" already exists.`); return null; }
+  return n;
+};
+$('libSel').onchange = e => { lib.current = e.target.value; save(); renderAll(); };
+$('newBtn').onclick = () => { const n = askName('Name for the new sequence:', 'My sequence'); if (!n) return;
+  lib.sequences[n] = sanitizeSeq({ threshold: seq().threshold, hits: seq().hits }); lib.current = n; save(); renderAll(); };
+$('dupBtn').onclick = () => { const n = askName('Save a copy as:', lib.current + ' copy'); if (!n) return;
+  lib.sequences[n] = sanitizeSeq(structuredClone(seq())); lib.current = n; save(); renderAll(); };
+$('renBtn').onclick = () => { const n = askName('Rename to:', lib.current); if (!n) return;
+  lib.sequences = Object.fromEntries(Object.entries(lib.sequences).map(([k, v]) => [k === lib.current ? n : k, v])); lib.current = n; save(); renderAll(); };
+$('delSeqBtn').onclick = () => {
+  if (!confirm(`Delete the sequence "${lib.current}"?`)) return;
+  delete lib.sequences[lib.current];
+  if (!Object.keys(lib.sequences).length) lib.sequences = PRESETS();
+  lib.current = Object.keys(lib.sequences)[0]; save(); renderAll();
+};
+$('repMode').onchange = e => { seq().repeat.mode = e.target.value; renderSettings(); save(); };
+$('repCount').onchange = e => { seq().repeat.count = Math.round(num(e.target.value, 1, 9999, 3)); renderSettings(); save(); };
+$('thrIn').onchange = e => { seq().threshold = num(e.target.value, 0.001, 2, seq().threshold); renderSettings(); save(); render(); };
+$('hitsIn').onchange = e => { seq().hits = Math.round(num(e.target.value, 1, 50, seq().hits)); renderSettings(); save(); };
+$('refReset').onclick = () => { ref = 0; render(); };
+$('useBoardThr').onclick = () => { if (boardThr !== null) { seq().threshold = boardThr; renderSettings(); save(); render(); } };
+$('exportBtn').onclick = () => {
+  const data = { format: 'ublower-sequence', version: 1, name: lib.current, ...exportLib().sequences[lib.current] };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = lib.current.replace(/[^\w.-]+/g, '_') + '.json';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (j.sequences) {   // a whole library
+      const l = sanitizeLib(j); if (!l) throw new Error('no sequences in file');
+      for (const [k, v] of Object.entries(l.sequences)) { let n = k, i = 2; while (lib.sequences[n]) n = `${k} (${i++})`; lib.sequences[n] = v; lib.current = n; }
+    } else {
+      let n = (j.name || f.name.replace(/\.json$/i, '')).slice(0, 60), base = n, i = 2;
+      while (lib.sequences[n]) n = `${base} (${i++})`;
+      lib.sequences[n] = sanitizeSeq(j); lib.current = n;
+    }
+    save(); renderAll();
+  } catch (err) { alert('Could not import: ' + err.message); }
+};
+
+// ======================================================================
+// Device link (same text protocol as the classic page)
+// ======================================================================
+const hasSerial = 'serial' in navigator, hasBle = 'bluetooth' in navigator;
+const NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e', NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e', NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const DEMO = qs.has('demo');
+let link = null, rxBuf = '';
+let dev = { f: null, on: false, erm: false, v: null, mode: 'idle' };   // as reported by the board
+let out = { blower: false, hz: null, erm: false };                       // what the page last commanded
+let boardThr = null;
+let ref = 0;                    // reference level for liquid / dry
+const points = [], markers = [];
+const readingFns = new Set();
+
+function feed(text) {
+  rxBuf += text;
+  let i;
+  while ((i = rxBuf.indexOf('\n')) >= 0) { onLine(rxBuf.slice(0, i)); rxBuf = rxBuf.slice(i + 1); }
+}
+async function send(cmd) {
+  if (!link) throw new Cancelled('not connected');
+  log('> ' + cmd, 'tx');
+  await link.write(new TextEncoder().encode(cmd + '\n'));
+}
+function onLine(line) {
+  line = line.trim(); if (!line) return;
+  const vm = line.match(/^V ([+-]?\d+\.\d+)/);
+  if (vm) {
+    dev.v = +vm[1];
+    points.push({ t: performance.now(), v: dev.v, thr: ref + seq().threshold, ref, on: dev.on, erm: dev.erm });
+    for (const fn of [...readingFns]) fn(dev.v);
+    pump();
+    renderLive();
+    return;
+  }
+  let m;
+  if ((m = line.match(/^OK f=(\d+) on=([01])(?: mode=(\w+))?(?: v=(\S+))?/))) {
+    dev.f = +m[1]; dev.on = m[2] === '1'; if (m[3]) dev.mode = m[3];
+    if (m[4] && m[4] !== 'nan') dev.v = +m[4];
+  } else if ((m = line.match(/^(?:OPTO|ERM) on=([01])/))) dev.erm = m[1] === '1';
+  else if ((m = line.match(/^CFG wet_rise=(\S+)/))) { boardThr = +(+m[1]).toFixed(4); $('boardThr').textContent = boardThr + ' V'; $('useBoardThr').hidden = false; }
+  if (line.startsWith('ERR')) addEvent('c-err', 'i-alert', esc('Board says: ' + line.replace(/^ERR\s*/, '')));
+  log(line, line.startsWith('ERR') ? 'err' : '');
+  render();
+}
+
+const KIND_NAME = { usb: 'USB', ble: 'Bluetooth', demo: 'Demo board' };
+function setConn() {
+  const on = !!link, kind = link?.kind;
+  $('connStatus').classList.toggle('live', on);
+  $('linkText').textContent = on ? `Connected · ${KIND_NAME[kind]}` : 'Not connected';
+  for (const [id, k, ico] of [['usbBtn', 'usb', 'i-usb'], ['bleBtn', 'ble', 'i-bt'], ['demoBtn', 'demo', 'i-pulse']]) {
+    const b = $(id);
+    b.querySelector('.lbl').textContent = on && kind === k ? 'Disconnect' : KIND_NAME[k].replace(' board', '');
+    b.querySelector('use').setAttribute('href', on && kind === k ? '#i-unlink' : '#' + ico);
+    b.hidden = (on && kind !== k) || (k === 'demo' && !DEMO);
+  }
+  $('usbBtn').disabled = !hasSerial; $('bleBtn').disabled = !hasBle;
+  $('rawBtn').disabled = !on;
+  applyLock(); render();
+}
+async function onConnected() {
+  setConn();
+  addEvent('c-ok', 'i-link', `<b>Connected</b> over ${KIND_NAME[link.kind]}.`);
+  await send('off'); await send('opto off');
+  out = { blower: false, hz: null, erm: false };
+  await send('?'); await send('opto'); await send('v on');
+}
+async function connectUsb() {
+  const port = await navigator.serial.requestPort();
+  await port.open({ baudRate: 115200 });
+  await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+  const writer = port.writable.getWriter();
+  const decoder = new TextDecoderStream();
+  const closed = port.readable.pipeTo(decoder.writable).catch(() => {});
+  const reader = decoder.readable.getReader();
+  link = { kind: 'usb', write: b => writer.write(b), close: async () => {
+    try { await reader.cancel(); } catch {} try { reader.releaseLock(); } catch {}
+    await closed; try { writer.releaseLock(); } catch {} try { await port.close(); } catch {} } };
+  port.addEventListener('disconnect', () => cleanup('device unplugged'));
+  (async () => {
+    try { for (;;) { const { value, done } = await reader.read(); if (done) break; feed(value); } }
+    catch (e) { if (link) log('read error: ' + e.message, 'err'); }
+    cleanup();
+  })();
+  await onConnected();
+}
+async function connectBle() {
+  const d = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'nrfELISA' }, { services: [NUS] }], optionalServices: [NUS] });
+  d.addEventListener('gattserverdisconnected', () => cleanup('Bluetooth disconnected'));
+  let svc = null;
+  for (let a = 1; a <= 3 && !svc; a++) {
+    try { $('linkText').textContent = `Connecting (Bluetooth)… try ${a}/3`; const s = await d.gatt.connect(); svc = await s.getPrimaryService(NUS); }
+    catch (e) { log(`Bluetooth try ${a} failed: ${e.message}`, 'err'); try { d.gatt.disconnect(); } catch {}
+      if (a === 3) { $('linkText').textContent = 'Not connected'; throw e; } await new Promise(r => setTimeout(r, 1000)); }
+  }
+  const rx = await svc.getCharacteristic(NUS_RX), tx = await svc.getCharacteristic(NUS_TX);
+  const dec = new TextDecoder();
+  tx.addEventListener('characteristicvaluechanged', e => feed(dec.decode(e.target.value, { stream: true })));
+  await tx.startNotifications();
+  let queue = Promise.resolve();
+  link = { kind: 'ble',
+    write: b => (queue = queue.then(async () => { for (let i = 0; i < b.length; i += 20) await rx.writeValueWithoutResponse(b.slice(i, i + 20)); })
+      .catch(e => log('Bluetooth write error: ' + e.message, 'err'))),
+    close: async () => { try { d.gatt.disconnect(); } catch {} } };
+  await onConnected();
+}
+async function cleanup(reason) {
+  if (!link) return;
+  const l = link; link = null; rxBuf = '';
+  if (run) stopRun('disconnect');
+  try { await l.close(); } catch {}
+  dev = { f: null, on: false, erm: false, v: null, mode: 'idle' };
+  setConn();
+  addEvent('c-minor', 'i-unlink', esc(reason ? reason[0].toUpperCase() + reason.slice(1) + '.' : 'Disconnected.'));
+}
+async function disconnect() {
+  if (run) await stopRun('user');
+  try { await send('off'); await send('opto off'); } catch {}
+  await cleanup();
+}
+const friendly = e => /No port selected|User cancelled|cancelled the requestDevice/i.test(e.message) ? null : e.message;
+$('usbBtn').onclick = async () => { try { link ? await disconnect() : await connectUsb(); }
+  catch (e) { log(e.message, 'err'); const f = friendly(e); if (f) addEvent('c-err', 'i-alert', esc('USB: ' + f)); await cleanup(); } };
+$('bleBtn').onclick = async () => { try { link ? await disconnect() : await connectBle(); }
+  catch (e) { log(e.message, 'err'); const f = friendly(e); if (f) addEvent('c-err', 'i-alert', esc('Bluetooth: ' + f)); await cleanup(); } };
+$('demoBtn').onclick = async () => { try { link ? await disconnect() : await connectDemo(); } catch (e) { log(e.message, 'err'); await cleanup(); } };
+$('rawForm').onsubmit = e => { e.preventDefault(); const v = $('rawInput').value.trim(); if (v && link) send(v).catch(() => {}); $('rawInput').value = ''; };
+window.addEventListener('pagehide', () => { if (link && (out.blower || out.erm)) { link.write(new TextEncoder().encode('off\nopto off\n')); } });
+
+// Set the outputs, sending only what changed.
+async function outputs({ blower = false, hz = null, erm = false }) {
+  if (blower && hz && hz !== out.hz) { await send(String(clampHz(hz))); out.hz = clampHz(hz); }
+  if (blower !== out.blower) { await send(blower ? 'on' : 'off'); out.blower = blower; }
+  if (erm !== out.erm) { await send(erm ? 'opto on' : 'opto off'); out.erm = erm; }
+}
+
+// ======================================================================
+// Sequence engine
+// ======================================================================
+class Cancelled extends Error {}
+class StepFail extends Error {}
+let run = null;
+const waiters = new Set();
+
+// Wait until pred() is true. Checked on every reading and every 100 ms, so it
+// keeps time even when the browser slows down timers in a background tab.
+function waitUntil(pred) {
+  return new Promise((res, rej) => { const w = { pred, res, rej }; waiters.add(w); pump(); });
+}
+function pump() {
+  for (const w of [...waiters]) {
+    if (!run || run.cancelled) { waiters.delete(w); w.rej(new Cancelled()); continue; }
+    try { if (w.pred()) { waiters.delete(w); w.res(); } } catch (e) { waiters.delete(w); w.rej(e); }
+  }
+}
+setInterval(pump, 100);
+const sleep = ms => { const end = performance.now() + ms; return waitUntil(() => performance.now() >= end); };
+const setPhase = p => { Object.assign(run, { pStart: performance.now(), pTotal: null, pIndet: false, pText: '', ...p }); render(); };
+
+const RUNNERS = {
+  async baseline(s) {
+    await outputs({ blower: s.blower, hz: s.hz, erm: false });
+    if (s.blower) { setPhase({ title: 'Letting the blower settle…', detail: 'Waiting 1 s before measuring.', pTotal: 1000 }); await sleep(1000); }
+    setPhase({ title: 'Measuring the dry baseline…', detail: `Averaging needle readings for ${s.secs} s with Blower 1 ${s.blower ? 'on' : 'off'}.`, pTotal: s.secs * 1000 });
+    const vals = [], fn = v => vals.push(v);
+    readingFns.add(fn);
+    try { await sleep(s.secs * 1000); } finally { readingFns.delete(fn); }
+    if (!vals.length) throw new StepFail('No needle readings arrived during the baseline. Is the sensor connected?');
+    const b = vals.reduce((a, c) => a + c, 0) / vals.length;
+    if (s.maxDry > 0 && b > s.maxDry) throw new StepFail(`The needles aren't dry: baseline ${b.toFixed(3)} V is above the ${s.maxDry} V limit.`);
+    ref = b;
+    return `Baseline ${fmtV(b)} V from ${vals.length} readings.`;
+  },
+  async detect(s) {
+    await outputs({ blower: s.blower, hz: s.hz, erm: false });
+    const q = seq(); let hits = 0, found = false;
+    const fn = v => { hits = v - ref >= q.threshold ? hits + 1 : 0; if (hits >= q.hits) found = true; };
+    setPhase({ title: s.blower ? 'Blowing, waiting for liquid…' : 'Waiting for liquid…',
+      detail: `Liquid counts when the needles rise ${q.threshold} V above the reference (${fmtV(ref)} V).`, pTotal: s.timeout * 1000, pText: 'gives up in' });
+    const t0 = performance.now(), end = t0 + s.timeout * 1000;
+    readingFns.add(fn);
+    try { await waitUntil(() => found || performance.now() >= end); } finally { readingFns.delete(fn); }
+    if (found) { run.detections++; addMarker('Liquid', '--liquid'); return `<b>Liquid detected</b> after ${fmtS((performance.now() - t0) / 1000)}.`; }
+    if (s.onTimeout === 'stop') throw new StepFail(`No liquid after ${s.timeout} s.`);
+    return `No liquid after ${s.timeout} s, moving on.`;
+  },
+  async vibrate(s) {
+    await outputs({ blower: s.blower, hz: s.hz, erm: true });
+    setPhase({ title: 'Vibrating…', detail: `ERM 1 is shaking${s.blower ? ' with Blower 1 on' : ', Blower 1 off'}.`, pTotal: s.secs * 1000 });
+    await sleep(s.secs * 1000);
+    await outputs({ blower: s.blower, hz: s.hz, erm: false });
+    return `Vibrated ${fmtS(s.secs)}.`;
+  },
+  async dry(s) {
+    await outputs({ blower: true, hz: s.hz, erm: false });
+    if (s.mode === 'fixed') {
+      setPhase({ title: 'Blowing dry…', detail: `Blower 1 on for ${s.secs} s.`, pTotal: s.secs * 1000 });
+      await sleep(s.secs * 1000);
+      return `Blew for ${fmtS(s.secs)}.`;
+    }
+    const q = seq(); let hits = 0, dry = false;
+    const fn = v => { hits = v - ref < q.threshold / 2 ? hits + 1 : 0; if (hits >= q.hits) dry = true; };
+    setPhase({ title: 'Drying the area…', detail: `Blower 1 runs until the needles fall below ${(q.threshold / 2).toFixed(3)} V above the reference (at least ${s.min} s).`,
+      pTotal: s.max * 1000, pText: 'gives up in' });
+    const t0 = performance.now(), minEnd = t0 + s.min * 1000, end = t0 + Math.max(s.max, s.min) * 1000;
+    readingFns.add(fn);
+    try { await waitUntil(() => (dry && performance.now() >= minEnd) || performance.now() >= end); } finally { readingFns.delete(fn); }
+    if (dry) { addMarker('Dry', '--dry'); return `<b>Area dry</b> after ${fmtS((performance.now() - t0) / 1000)}.`; }
+    if (s.onTimeout === 'stop') throw new StepFail(`Still wet after ${s.max} s.`);
+    return `Still wet after ${s.max} s, moving on.`;
+  },
+  async wait(s) {
+    await outputs({});
+    setPhase({ title: 'Waiting…', detail: 'Blower 1 and ERM 1 are off.', pTotal: s.secs * 1000 });
+    await sleep(s.secs * 1000);
+    return `Waited ${fmtS(s.secs)}.`;
+  },
+};
+
+let wakeLock = null;
+async function keepAwake(on) {
+  try {
+    if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (run && document.visibilityState === 'visible') keepAwake(true); });
+
+async function startRun(steps, single) {
+  if (run || !link) return;
+  const q = seq();
+  const active = steps.filter(s => !s.skip);
+  if (!active.length) { addEvent('c-err', 'i-alert', 'Nothing to run: add a step (or un-skip one).'); return; }
+  run = { cancelled: false, single, loop: 1, detections: 0, startedAt: performance.now(), stepId: null, phase: 'step',
+          title: '', detail: '', pStart: 0, pTotal: null, pText: '' };
+  if (!single) ref = 0;
+  lastEnd = null;
+  applyLock(); keepAwake(true);
+  const loops = single ? 1 : q.repeat.mode === 'forever' ? Infinity : q.repeat.mode === 'once' ? 1 : q.repeat.count;
+  addEvent('c-start', 'i-play', single ? `<b>Testing one step:</b> ${esc(TYPES[steps[0].type].name)}.` :
+    `<b>Started “${esc(lib.current)}”</b> · ${active.length} step${active.length > 1 ? 's' : ''}, ${loops === Infinity ? 'repeating until Stop' : loops + ' loop' + (loops > 1 ? 's' : '')}.`);
+  addMarker('Start', '--accent');
+  let end = { title: single ? 'Step test done' : 'Sequence complete', detail: 'Blower 1 and ERM 1 are off.', bad: false };
+  try {
+    for (run.loop = 1; run.loop <= loops; run.loop++) {
+      if (!single && run.loop > 1) addEvent('c-minor', 'i-repeat', `Loop ${run.loop}.`);
+      const list = steps.filter(s => !s.skip && (single || !s.firstOnly || run.loop === 1));
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        run.stepId = s.id; run.phase = 'step'; run.stepNo = steps.indexOf(s) + 1;
+        addMarker(TYPES[s.type].name, '--' + ({ baseline: 'base', detect: 'liquid', vibrate: 'vibe', dry: 'dry', wait: 'wait' })[s.type]);
+        const msg = await RUNNERS[s.type](s);
+        addEvent('c-' + s.type, TYPES[s.type].icon, `<b>${TYPES[s.type].name}</b> · ${msg}`);
+        const lastOfAll = run.loop === loops && i === list.length - 1;
+        if (s.after > 0 && !lastOfAll && !single) {
+          run.phase = 'pause';
+          await outputs({});
+          setPhase({ title: `Pausing ${fmtS(s.after)}…`, detail: `Everything off, then ${i + 1 < list.length ? TYPES[list[i + 1].type].name : 'the next loop'}.`, pTotal: s.after * 1000 });
+          await sleep(s.after * 1000);
+        }
+      }
+    }
+  } catch (e) {
+    if (e instanceof Cancelled) end = run.cancelReason === 'disconnect'
+      ? { title: 'Connection lost', detail: 'The run stopped because the board disconnected. The board may still have Blower 1 on: reconnect and it is switched off.', bad: true }
+      : { title: 'Stopped', detail: 'Stopped by you. Blower 1 and ERM 1 are off.', bad: false };
+    else if (e instanceof StepFail) { end = { title: 'Safety stop', detail: e.message + ' Blower 1 and ERM 1 are off.', bad: true }; addMarker('Stop', '--danger'); }
+    else { end = { title: 'Error', detail: e.message, bad: true }; console.error(e); }
+  }
+  const wasCancelledByUser = run.cancelled && run.cancelReason === 'user';
+  run.cancelled = true; pump();
+  const r = run; run = null;
+  try { if (link) { out.blower = true; out.erm = true; await outputs({}); } } catch {}
+  lastEnd = { ...end, at: performance.now(), startedAt: r.startedAt, loop: r.loop, detections: r.detections };
+  addEvent(end.bad ? 'c-err' : wasCancelledByUser ? 'c-minor' : 'c-ok', end.bad ? 'i-alert' : wasCancelledByUser ? 'i-stop' : 'i-check', `<b>${esc(end.title)}.</b> ${esc(end.detail)}`);
+  keepAwake(false); applyLock(); render();
+}
+let lastEnd = null;
+async function stopRun(reason) {
+  if (!run) return;
+  run.cancelled = true; run.cancelReason = reason;
+  pump();
+}
+$('runBtn').onclick = () => run ? stopRun('user') : startRun(seq().steps, false);
+
+// ======================================================================
+// Rendering: hero, live chips, chart, timeline
+// ======================================================================
+const TONE = { baseline: 'base', detect: 'liquid', vibrate: 'vibe', dry: 'dry', wait: 'wait' };
+function render() {
+  const now = performance.now(), hero = $('hero');
+  let tone = null, icon = 'i-plug', title, detail;
+  const pg = $('prog');
+  if (!link && !run) { title = 'Connect to start'; detail = 'Connect the board over USB or Bluetooth (buttons at the top). You can build the sequence below in the meantime.'; }
+  else if (run) {
+    const s = seq().steps.find(x => x.id === run.stepId);
+    tone = run.phase === 'pause' ? 'accent' : TONE[s?.type] || 'accent';
+    icon = run.phase === 'pause' ? 'i-clock' : TYPES[s?.type]?.icon || 'i-play';
+    title = run.title || 'Starting…'; detail = run.detail;
+  } else if (lastEnd) {
+    tone = lastEnd.bad ? 'danger' : 'ok'; icon = lastEnd.bad ? 'i-alert' : 'i-check';
+    title = lastEnd.title; detail = lastEnd.detail;
+  } else { icon = 'i-play'; title = 'Ready'; detail = `Press Run to start “${lib.current}”.`; }
+  hero.style.setProperty('--tone', tone ? `var(--${tone})` : 'var(--line)');
+  hero.style.setProperty('--tone-soft', tone ? `var(--${tone}-soft)` : 'var(--surface-2)');
+  $('phaseTitle').textContent = title; $('phaseDetail').textContent = detail;
+  $('phaseIcoUse').setAttribute('href', '#' + icon);
+
+  pg.hidden = !run;
+  if (run) {
+    const el = now - run.pStart;
+    const frac = run.pTotal ? Math.min(1, el / run.pTotal) : 0;
+    $('progFill').style.width = (frac * 100).toFixed(1) + '%';
+    $('progLeft').textContent = run.single ? 'Step test' : `Step ${run.stepNo ?? 1} of ${seq().steps.length}` + (run.phase === 'pause' ? ' · pause' : '');
+    const rem = fmtS((run.pTotal - el) / 1000);
+    $('progRight').textContent = run.pTotal ? (run.pText ? `${run.pText} ${rem}` : `${rem} left`) : fmtS(el / 1000);
+  }
+
+  const badge = $('runBadge');
+  badge.className = 'badge' + (run ? ' run' : lastEnd?.bad && link ? ' err' : '');
+  $('runBadgeText').textContent = !link ? 'Offline' : run ? (run.single ? 'Testing step' : `Running · loop ${run.loop}`) : 'Idle';
+  $('runBtn').disabled = !link && !run;
+  $('runBtn').classList.toggle('stop', !!run);
+  $('runLbl').textContent = run ? 'Stop' : 'Run sequence';
+  $('runIco').setAttribute('href', run ? '#i-stop' : '#i-play');
+
+  const shownRun = run || lastEnd;
+  $('mLoop').textContent = run ? (run.single ? '1×' : '#' + run.loop) : lastEnd ? '#' + Math.min(lastEnd.loop, 9999) : '—';
+  $('mDet').textContent = shownRun ? shownRun.detections : 0;
+  $('mElapsed').textContent = run ? fmtDur(now - run.startedAt) : lastEnd ? fmtDur(lastEnd.at - lastEnd.startedAt) : '—';
+
+  // highlight the active step + its own progress
+  document.querySelectorAll('#seq .sc').forEach(li => {
+    const act = !!run && li.dataset.id === run.stepId;
+    li.classList.toggle('active', act && run.phase === 'step');
+    const gap = li.querySelector('.gap');
+    gap.classList.toggle('active', act && run.phase === 'pause');
+    const p = li.querySelector('.sc-prog i');
+    p.style.width = act && run.phase === 'step' && run.pTotal ? (Math.min(1, (now - run.pStart) / run.pTotal) * 100).toFixed(1) + '%' : '0';
+    const left = gap.querySelector('[data-left]');
+    left.textContent = act && run.phase === 'pause' ? fmtS((run.pTotal - (now - run.pStart)) / 1000) + ' left' : '';
+  });
+
+  $('refView').textContent = fmtV(ref) + ' V';
+  renderLive();
+}
+function renderLive() {
+  $('chipB').classList.toggle('on', dev.on);
+  $('chipBVal').textContent = link ? `${dev.on ? 'Blowing' : 'Off'} · ${fmtHz(dev.f)} Hz` : '—';
+  $('chipE').classList.toggle('on', dev.erm);
+  $('chipEVal').textContent = link ? (dev.erm ? 'Vibrating' : 'Off') : '—';
+  $('voltView').textContent = fmtV(dev.v);
+  const fill = $('sigFill'), st = $('sigState'), thr = seq().threshold;
+  fill.classList.remove('wet', 'rising'); st.classList.remove('wet', 'rising');
+  if (dev.v === null) { fill.style.width = '0'; st.textContent = '—'; $('sigNum').textContent = ''; }
+  else {
+    const rise = dev.v - ref;
+    fill.style.width = (Math.max(0, Math.min(1, rise / (thr * 1.5))) * 100).toFixed(1) + '%';
+    const cls = rise >= thr ? 'wet' : rise >= thr / 2 ? 'rising' : '';
+    st.textContent = cls === 'wet' ? 'Liquid' : cls ? 'Rising' : 'Dry';
+    if (cls) { fill.classList.add(cls); st.classList.add(cls); }
+    $('sigNum').textContent = `${fmtV(rise)} V`;
+  }
+  $('chartEmpty').hidden = points.length > 0;
+  scheduleDraw();
+}
+setInterval(() => { if (run || drag) render(); }, 250);
+
+let drawQueued = false;
+function scheduleDraw() { if (drawQueued) return; drawQueued = true; requestAnimationFrame(() => { drawQueued = false; draw(); }); }
+function draw() {
+  const c = $('chart'), ctx = c.getContext('2d'), dpr = window.devicePixelRatio || 1;
+  const W = c.clientWidth, H = c.clientHeight;
+  if (!W || !H) return;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+  const padL = 46, padR = 6, padT = 22, padB = 20, pw = W - padL - padR, ph = H - padT - padB;
+  const now = performance.now(), t0 = now - WINDOW_MS;
+  while (points.length && points[0].t < t0 - 1000) points.shift();
+  while (markers.length && markers[0].t < t0 - 1000) markers.shift();
+  let vmax = Math.max(0.2, (ref + seq().threshold) * 1.3), vmin = -0.01;
+  for (const p of points) { vmax = Math.max(vmax, p.v * 1.1); vmin = Math.min(vmin, p.v); }
+  const x = t => padL + (t - t0) / WINDOW_MS * pw, y = v => padT + (1 - (v - vmin) / (vmax - vmin)) * ph;
+  ctx.font = '11px "JetBrains Mono", ui-monospace, Consolas, monospace';
+  ctx.fillStyle = col('--faint'); ctx.strokeStyle = col('--grid'); ctx.lineWidth = 1;
+  const step = vmax - vmin > 1 ? 0.2 : vmax - vmin > 0.5 ? 0.1 : 0.05;
+  for (let g = Math.ceil(vmin / step) * step; g <= vmax; g += step) {
+    const gy = Math.round(y(g)) + .5;
+    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke(); ctx.fillText(g.toFixed(2), 2, gy + 4);
+  }
+  for (let s = 0; s <= 30; s += 10) {
+    const label = s === 0 ? 'now' : `-${s}s`, w = ctx.measureText(label).width;
+    ctx.fillText(label, Math.min(W - padR - w, Math.max(padL, x(now - s * 1000) - w / 2)), H - 5);
+  }
+  const shade = (key, color) => {
+    ctx.fillStyle = color;
+    for (let i = 0; i < points.length; i++) {
+      if (!points[i][key]) continue;
+      let j = i; while (j + 1 < points.length && points[j + 1][key]) j++;
+      const xa = Math.max(padL, x(points[i].t)), xb = j + 1 < points.length ? x(points[j + 1].t) : x(now);
+      ctx.fillRect(xa, padT, Math.max(0, xb - xa), ph); i = j;
+    }
+  };
+  shade('on', col('--shade-blow')); shade('erm', col('--shade-vibe'));
+  const trace = (key, color, dash, width) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = 'round'; ctx.beginPath();
+    let st = false;
+    for (const p of points) { const px = Math.max(padL, x(p.t)), py = y(p[key]); st ? ctx.lineTo(px, py) : ctx.moveTo(px, py); st = true; }
+    ctx.stroke(); ctx.setLineDash([]);
+  };
+  trace('ref', col('--faint'), [2, 3], 1); trace('thr', col('--liquid'), [6, 4], 1.5); trace('v', col('--accent'), [], 2.2);
+  ctx.font = '600 11px Inter, system-ui, sans-serif';
+  let lastRight = -1e9;
+  for (const m of markers) {
+    if (m.t < t0) continue;
+    const mx = Math.round(x(m.t)) + .5, c2 = col(m.color) || col('--muted');
+    ctx.strokeStyle = c2; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(mx, padT); ctx.lineTo(mx, padT + ph); ctx.stroke(); ctx.setLineDash([]);
+    const tw = ctx.measureText(m.label).width + 12, lx = Math.min(Math.max(padL, mx - tw / 2), W - padR - tw);
+    if (lx < lastRight + 4) continue;
+    lastRight = lx + tw;
+    ctx.fillStyle = c2; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, 2, tw, 17, 8.5) : ctx.rect(lx, 2, tw, 17); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(m.label, lx + 6, 14.5);
+  }
+}
+window.addEventListener('resize', scheduleDraw);
+function addMarker(label, color) { markers.push({ t: performance.now(), label, color }); }
+function addEvent(kind, icon, html) {
+  const li = document.createElement('li');
+  li.className = 'evt ' + kind;
+  li.innerHTML = `<span class="ei"><svg class="i"><use href="#${icon}"/></svg></span><div><div class="et"></div><div class="tm num"></div></div>`;
+  li.querySelector('.et').innerHTML = html; li.querySelector('.tm').textContent = clock();
+  $('timeline').prepend(li);
+  while ($('timeline').childElementCount > 150) $('timeline').lastChild.remove();
+  $('tlEmpty').hidden = true;
+}
+$('clearTl').onclick = () => { $('timeline').replaceChildren(); $('tlEmpty').hidden = false; };
+
+// ======================================================================
+// Demo board (?demo): simulates the firmware's plain commands
+// ======================================================================
+async function connectDemo() {
+  const S = { f: 25500, on: false, erm: false, stream: false, wet: 0, liquid: false, v: 0.011, arriveAt: null, dryAt: null, shaken: false };
+  const say = s => setTimeout(() => { if (link?.kind === 'demo') feed(s + '\n'); }, 8);
+  const fv = x => (x >= 0 ? '+' : '') + x.toFixed(4);
+  const ok = () => say(`OK f=${S.f} on=${S.on ? 1 : 0} mode=${S.on ? 'manual' : 'idle'} v=${fv(S.v)} auto=0 cycle=0`);
+  const tick = () => {
+    const t = performance.now();
+    if (S.erm && S.liquid) S.shaken = true;
+    if (S.on) {
+      if (!S.liquid) { S.arriveAt ??= t + 3000 + Math.random() * 2500; if (t >= S.arriveAt) { S.liquid = true; S.arriveAt = null; } }
+      else if (S.shaken) { S.dryAt ??= t + 2500 + Math.random() * 2000; if (t >= S.dryAt) { S.liquid = false; S.dryAt = null; S.shaken = false; } }
+    }
+    const target = S.liquid ? 1 : 0;
+    S.wet += (target - S.wet) * (target > S.wet ? 0.3 : 0.12);
+    S.v = 0.011 + (S.on ? 0.004 : 0) + S.wet * 0.6 + (Math.random() - 0.5) * 0.004;
+    if (S.stream) say(`V ${fv(S.v)} b=nan hits=0`);
+  };
+  const handle = raw => {
+    const cmd = raw.trim().toLowerCase(); let m;
+    if (cmd === '?') { say('CFG wet_rise=0.4000 dry_max=0.0300 hits=2 max_run=360 auto_wait=5 auto_hz=24800'); ok(); }
+    else if (cmd === 'on') { S.on = true; ok(); }
+    else if (cmd === 'off') { S.on = false; S.arriveAt = null; S.dryAt = null; ok(); }
+    else if ((m = cmd.match(/^v (on|off)$/))) S.stream = m[1] === 'on';
+    else if ((m = cmd.match(/^(?:opto|erm)(?: (on|off))?$/))) { if (m[1]) S.erm = m[1] === 'on'; say(`OPTO on=${S.erm ? 1 : 0}`); }
+    else if (/^\d+$/.test(cmd)) { S.f = +cmd; ok(); }
+    else say('ERR unknown command: ' + cmd);
+  };
+  let buf = '';
+  const timer = setInterval(tick, 100);
+  link = { kind: 'demo', write: async b => { buf += new TextDecoder().decode(b); let i; while ((i = buf.indexOf('\n')) >= 0) { handle(buf.slice(0, i)); buf = buf.slice(i + 1); } },
+           close: async () => clearInterval(timer) };
+  await onConnected();
+}
+
+// ======================================================================
+// Start
+// ======================================================================
+(async () => {
+  const hints = [];
+  if (!hasSerial) hints.push('USB needs desktop Chrome or Edge (Web Serial is not available in this browser).');
+  if (!hasBle) hints.push('Bluetooth needs Chrome on Android or on a desktop (Web Bluetooth is not available in this browser).');
+  if (!window.isSecureContext) hints.push('Open this page from an https:// address (or localhost) so the browser allows USB and Bluetooth.');
+  $('apiHints').innerHTML = hints.map(h => `<div class="hint"><svg class="i"><use href="#i-alert"/></svg><span>${esc(h)}</span></div>`).join('');
+  $('demoBanner').hidden = !DEMO;
+  const from = await loadLib();
+  renderAll(); setConn();
+  if (from === 'site') setSave('ok', 'Loaded the sequences saved on GitHub · now also saved in this browser');
+  else if (from === 'default') setSave('ok', 'Starting with the classic preset · your changes save in this browser');
+  if (DEMO && qs.get('demo') === 'auto') connectDemo().then(() => setTimeout(() => $('runBtn').click(), 300));
+})();
+</script>
+</body>
+</html>
