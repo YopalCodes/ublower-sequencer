@@ -1,7 +1,7 @@
 {
   "format": "ublower-sequencer",
   "version": 1,
-  "updated": "2026-11-30T22:22:09.508Z",
+  "updated": "2026-11-30T22:22:15.876Z",
   "current": "Kyle's Sequence",
   "sequences": {
     "Classic auto run": {
@@ -111,16 +111,14 @@
           "after": 0
         },
         {
-          "type": "dry",
+          "type": "detect",
           "firstOnly": false,
           "skip": false,
-          "mode": "fixed",
-          "secs": 3,
-          "min": 1,
-          "max": 120,
+          "blower": true,
           "hz": 24800,
+          "timeout": 360,
           "onTimeout": "stop",
-          "after": 3
+          "after": 0
         }
       ]
     }
