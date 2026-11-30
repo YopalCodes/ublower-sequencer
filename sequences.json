@@ -1,7 +1,7 @@
 {
   "format": "ublower-sequencer",
   "version": 1,
-  "updated": "2026-11-30T22:21:57.541Z",
+  "updated": "2026-11-30T22:22:09.508Z",
   "current": "Kyle's Sequence",
   "sequences": {
     "Classic auto run": {
@@ -57,7 +57,7 @@
     },
     "Kyle's Sequence": {
       "repeat": {
-        "mode": "forever",
+        "mode": "once",
         "count": 3
       },
       "threshold": 0.4,
@@ -114,13 +114,13 @@
           "type": "dry",
           "firstOnly": false,
           "skip": false,
-          "mode": "until",
-          "secs": 10,
+          "mode": "fixed",
+          "secs": 3,
           "min": 1,
           "max": 120,
           "hz": 24800,
           "onTimeout": "stop",
-          "after": 0
+          "after": 3
         }
       ]
     }
