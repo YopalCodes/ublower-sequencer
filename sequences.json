@@ -5,14 +5,54 @@
   "current": "Classic auto run",
   "sequences": {
     "Classic auto run": {
-      "repeat": { "mode": "forever", "count": 3 },
+      "repeat": {
+        "mode": "forever",
+        "count": 3
+      },
       "threshold": 0.4,
       "hits": 2,
       "steps": [
-        { "type": "baseline", "firstOnly": true, "skip": false, "secs": 3, "blower": false, "hz": 24800, "maxDry": 0.03, "after": 0 },
-        { "type": "detect", "firstOnly": false, "skip": false, "blower": true, "hz": 24800, "timeout": 360, "onTimeout": "stop", "after": 0 },
-        { "type": "vibrate", "firstOnly": false, "skip": false, "secs": 5, "blower": false, "hz": 24800, "after": 0 },
-        { "type": "dry", "firstOnly": false, "skip": false, "mode": "until", "secs": 10, "min": 1, "max": 120, "hz": 24800, "onTimeout": "next", "after": 0 }
+        {
+          "type": "baseline",
+          "firstOnly": true,
+          "skip": false,
+          "secs": 3,
+          "blower": false,
+          "hz": 24800,
+          "maxDry": 0.03,
+          "after": 0
+        },
+        {
+          "type": "detect",
+          "firstOnly": false,
+          "skip": false,
+          "blower": true,
+          "hz": 24800,
+          "timeout": 360,
+          "onTimeout": "stop",
+          "after": 0
+        },
+        {
+          "type": "vibrate",
+          "firstOnly": false,
+          "skip": false,
+          "secs": 5,
+          "blower": false,
+          "hz": 24800,
+          "after": 0
+        },
+        {
+          "type": "dry",
+          "firstOnly": false,
+          "skip": false,
+          "mode": "until",
+          "secs": 10,
+          "min": 1,
+          "max": 120,
+          "hz": 24800,
+          "onTimeout": "next",
+          "after": 0
+        }
       ]
     }
   }
