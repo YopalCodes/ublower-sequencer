@@ -1,8 +1,8 @@
 {
   "format": "ublower-sequencer",
   "version": 1,
-  "updated": null,
-  "current": "Classic auto run",
+  "updated": "2026-11-30T22:20:18.580Z",
+  "current": "Kyle's Sequence",
   "sequences": {
     "Classic auto run": {
       "repeat": {
@@ -54,6 +54,15 @@
           "after": 0
         }
       ]
+    },
+    "Kyle's Sequence": {
+      "repeat": {
+        "mode": "forever",
+        "count": 3
+      },
+      "threshold": 0.4,
+      "hits": 2,
+      "steps": []
     }
   }
 }
