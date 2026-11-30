@@ -278,6 +278,44 @@
              background: var(--accent-soft); margin-bottom: 12px; }
   .lockmsg svg.i { color: var(--accent); width: 16px; height: 16px; }
 
+  /* manual controls */
+  .tag { font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+  .tag.on { background: var(--accent); color: var(--on-accent); }
+  .man-body { display: grid; gap: 14px; transition: opacity .3s; }
+  .man.locked .man-body { opacity: .55; }
+  .bigtoggle { min-height: 50px; width: 100%; font-size: 16px; font-weight: 800; border-radius: 14px; }
+  .bigtoggle.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .man .k { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+  .seg button { border: 0; background: transparent; padding: 8px 4px; border-radius: 9px; font-weight: 600; font-size: 13px; color: var(--muted); min-height: 34px; }
+  .seg button:hover:not(:disabled) { color: var(--fg); }
+  .seg button.active { background: var(--accent); color: var(--on-accent); }
+  .seg button:disabled { opacity: .5; }
+  .freqline { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; align-items: baseline; }
+  .freqline b { font-size: 20px; font-weight: 800; color: var(--fg); }
+  details.tune > summary { cursor: pointer; font-size: 13px; color: var(--accent); font-weight: 600; list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; }
+  details.tune > summary::-webkit-details-marker { display: none; }
+  details.tune > summary::before { content: "›"; display: inline-block; font-size: 16px; transition: transform .2s; }
+  details.tune[open] > summary::before { transform: rotate(90deg); }
+  .tune-body { display: grid; gap: 8px; margin-top: 8px; }
+  .tune-body input[type=range] { width: 100%; accent-color: var(--accent); }
+  .scale { display: flex; justify-content: space-between; color: var(--faint); font-size: 11px; }
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .steps .btn { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+  .steps input { width: 100px; }
+  .erm-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .erm-row .who { display: flex; align-items: center; gap: 12px; }
+  .erm-row .ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); }
+  .erm-row.on .ico { background: var(--vibe); color: #fff; }
+  .switch { display: inline-flex; align-items: center; gap: 10px; border: 0; background: none; padding: 4px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+  .switch .trk { width: 48px; height: 28px; border-radius: 999px; background: var(--line); position: relative; transition: background .2s; }
+  .switch .trk::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+  .switch[aria-checked="true"] .trk { background: var(--vibe); }
+  .switch[aria-checked="true"] .trk::after { transform: translateX(20px); }
+  .switch .st { min-width: 26px; text-align: left; color: var(--muted); }
+  .switch[aria-checked="true"] .st { color: var(--vibe); }
+  .switch:disabled { opacity: .5; }
+
   /* settings */
   .rows { display: grid; gap: 12px; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -529,6 +567,48 @@
     </div>
 
     <div class="col">
+      <section class="card man" id="manCard" aria-labelledby="manTitle">
+        <div class="card-head">
+          <h3 class="card-title" id="manTitle"><svg class="i"><use href="#i-sliders"/></svg>Manual controls</h3>
+          <span id="manTag" class="tag">OFF</span>
+        </div>
+        <div id="manLock" class="lockmsg" hidden><svg class="i"><use href="#i-lock"/></svg><span>The sequence is driving Blower 1 and ERM 1. Stop it to control them by hand.</span></div>
+        <div class="man-body" id="manBody">
+          <button id="manToggle" class="btn bigtoggle" type="button">Turn Blower 1 on</button>
+          <div>
+            <div class="k">Blower 1 power</div>
+            <div class="seg full" role="group" aria-label="Blower 1 power">
+              <button type="button" data-preset="24800">Low</button>
+              <button type="button" data-preset="25200">Medium</button>
+              <button type="button" data-preset="25500">High</button>
+            </div>
+          </div>
+          <div class="freqline"><span>Frequency</span><span><b id="manFreq">—</b> Hz</span></div>
+          <details class="tune">
+            <summary>Fine tune</summary>
+            <div class="tune-body">
+              <label for="manSlider" class="sr">Blower 1 frequency</label>
+              <input id="manSlider" type="range" min="24000" max="27000" step="10" value="25500">
+              <div class="scale"><span>24 kHz</span><span>25.5 kHz</span><span>27 kHz</span></div>
+              <form id="manForm" class="steps">
+                <button type="button" class="btn" data-fstep="-100">−100</button>
+                <button type="button" class="btn" data-fstep="-10">−10</button>
+                <button type="button" class="btn" data-fstep="10">+10</button>
+                <button type="button" class="btn" data-fstep="100">+100</button>
+                <label for="manHz" class="sr">Blower 1 frequency in hertz</label>
+                <input id="manHz" type="number" min="24000" max="27000" step="1" placeholder="Hz">
+                <button type="submit" class="btn">Set</button>
+              </form>
+            </div>
+          </details>
+          <div class="erm-row" id="manErmRow">
+            <div class="who"><span class="ico"><svg class="i shake"><use href="#i-vibe"/></svg></span>
+              <div><div style="font-weight:700">ERM 1</div><div class="small muted">vibration motor · D3</div></div></div>
+            <button id="manErm" class="switch" type="button" role="switch" aria-checked="false" aria-label="ERM 1"><span class="trk"></span><span class="st">Off</span></button>
+          </div>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="chartTitle">
         <div class="card-head">
           <h3 class="card-title" id="chartTitle"><svg class="i"><use href="#i-chart"/></svg>Needle voltage</h3>
@@ -1088,7 +1168,8 @@ function onLine(line) {
   }
   let m;
   if ((m = line.match(/^OK f=(\d+) on=([01])(?: mode=(\w+))?(?: v=(\S+))?/))) {
-    dev.f = +m[1]; dev.on = m[2] === '1'; if (m[3]) dev.mode = m[3];
+    if (pendingHz === null && !sendingHz) dev.f = +m[1];
+    dev.on = m[2] === '1'; if (m[3]) dev.mode = m[3];
     if (m[4] && m[4] !== 'nan') dev.v = +m[4];
   } else if ((m = line.match(/^(?:OPTO|ERM) on=([01])/))) dev.erm = m[1] === '1';
   else if ((m = line.match(/^CFG wet_rise=(\S+)/))) { boardThr = +(+m[1]).toFixed(4); $('boardThr').textContent = boardThr + ' V'; $('useBoardThr').hidden = false; }
@@ -1186,6 +1267,49 @@ async function outputs({ blower = false, hz = null, erm = false }) {
   if (blower && hz && hz !== out.hz) { await send(String(clampHz(hz))); out.hz = clampHz(hz); }
   if (blower !== out.blower) { await send(blower ? 'on' : 'off'); out.blower = blower; }
   if (erm !== out.erm) { await send(erm ? 'opto on' : 'opto off'); out.erm = erm; }
+}
+
+// ---------- manual controls (locked while a sequence runs) ----------
+let pendingHz = null, sendingHz = false;
+async function manualHz(hz) {
+  if (!link || run) return;
+  pendingHz = clampHz(hz); dev.f = pendingHz; renderManual();
+  if (sendingHz) return;
+  sendingHz = true;
+  try {
+    while (pendingHz !== null && link && !run) {
+      const f = pendingHz; pendingHz = null;
+      await send(String(f)); out.hz = f;
+      await new Promise(r => setTimeout(r, 40));   // coalesce slider moves
+    }
+  } catch {} finally { sendingHz = false; pendingHz = null; }
+}
+$('manToggle').onclick = () => { if (!link || run) return; const on = !dev.on; out.blower = on; send(on ? 'on' : 'off').catch(() => {}); };
+$('manErm').onclick = () => { if (!link || run) return; const on = !dev.erm; out.erm = on; send(on ? 'opto on' : 'opto off').catch(() => {}); };
+document.querySelectorAll('#manCard [data-preset]').forEach(b => b.onclick = () => manualHz(+b.dataset.preset));
+document.querySelectorAll('#manCard [data-fstep]').forEach(b => b.onclick = () => manualHz((dev.f ?? 25500) + +b.dataset.fstep));
+$('manSlider').oninput = e => manualHz(+e.target.value);
+$('manForm').onsubmit = e => {
+  e.preventDefault();
+  const v = +$('manHz').value;
+  if (v >= MIN_HZ && v <= MAX_HZ) manualHz(v); else log(`enter ${MIN_HZ}..${MAX_HZ}`, 'err');
+};
+function renderManual() {
+  const dis = !link || !!run;
+  document.querySelectorAll('#manBody button, #manBody input').forEach(el => { el.disabled = dis; });
+  $('manCard').classList.toggle('locked', !!run);
+  $('manLock').hidden = !run;
+  const t = $('manToggle');
+  t.textContent = dev.on ? 'Turn Blower 1 off' : 'Turn Blower 1 on';
+  t.classList.toggle('on', dev.on);
+  $('manTag').textContent = dev.on ? 'BLOWING' : 'OFF';
+  $('manTag').classList.toggle('on', dev.on);
+  $('manFreq').textContent = fmtHz(dev.f);
+  if (dev.f !== null && document.activeElement !== $('manSlider')) $('manSlider').value = dev.f;
+  document.querySelectorAll('#manCard [data-preset]').forEach(b => b.classList.toggle('active', dev.f !== null && Math.abs(dev.f - +b.dataset.preset) <= 20));
+  $('manErm').setAttribute('aria-checked', String(dev.erm));
+  $('manErm').querySelector('.st').textContent = dev.erm ? 'On' : 'Off';
+  $('manErmRow').classList.toggle('on', dev.erm);
 }
 
 // ======================================================================
@@ -1296,6 +1420,8 @@ async function startRun(steps, single) {
   addMarker('Start', '--accent');
   let end = { title: single ? 'Step test done' : 'Sequence complete', detail: 'Blower 1 and ERM 1 are off.', bad: false };
   try {
+    out = { blower: true, hz: null, erm: true };   // start from a known state, whatever was set by hand
+    await outputs({});
     for (run.loop = 1; run.loop <= loops; run.loop++) {
       if (!single && run.loop > 1) addEvent('c-minor', 'i-repeat', `Loop ${run.loop}.`);
       const list = steps.filter(s => !s.skip && (single || !s.firstOnly || run.loop === 1));
@@ -1416,6 +1542,7 @@ function renderLive() {
     $('sigNum').textContent = `${fmtV(rise)} V`;
   }
   $('chartEmpty').hidden = points.length > 0;
+  renderManual();
   scheduleDraw();
 }
 setInterval(() => { if (run || drag) render(); }, 250);
