@@ -1,7 +1,7 @@
 {
   "format": "ublower-sequencer",
   "version": 1,
-  "updated": "2026-11-30T22:21:31.283Z",
+  "updated": "2026-11-30T22:21:57.541Z",
   "current": "Kyle's Sequence",
   "sequences": {
     "Classic auto run": {
@@ -76,6 +76,15 @@
         {
           "type": "vibrate",
           "firstOnly": false,
+          "skip": true,
+          "secs": 5,
+          "blower": false,
+          "hz": 24800,
+          "after": 0
+        },
+        {
+          "type": "vibrate",
+          "firstOnly": false,
           "skip": false,
           "secs": 3,
           "blower": false,
@@ -95,12 +104,22 @@
           "after": 1
         },
         {
-          "type": "vibrate",
+          "type": "wait",
           "firstOnly": false,
-          "skip": true,
-          "secs": 5,
-          "blower": false,
+          "skip": false,
+          "secs": 3,
+          "after": 0
+        },
+        {
+          "type": "dry",
+          "firstOnly": false,
+          "skip": false,
+          "mode": "until",
+          "secs": 10,
+          "min": 1,
+          "max": 120,
           "hz": 24800,
+          "onTimeout": "stop",
           "after": 0
         }
       ]
